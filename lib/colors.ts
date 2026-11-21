@@ -1,8 +1,9 @@
 import { interpolateRgb } from "d3";
-import { COLORS, RED_RAMP, THRESHOLDS } from "./constants";
+import { COLORS, RED_RAMP } from "./constants";
+import { SLIDERS, type Criteria, type ThresholdKey } from "./criteria";
 import type { Municipality } from "./municipality";
 
-export type MapMode = "res" | "esg" | "agua" | "aps" | "ideb" | "n";
+export type MapMode = "res" | ThresholdKey | "n";
 
 export const MAP_MODES: { id: MapMode; label: string }[] = [
   { id: "res", label: "Resultado" },
@@ -15,28 +16,39 @@ export const MAP_MODES: { id: MapMode; label: string }[] = [
 
 export const belowRamp = interpolateRgb("#4a0f0f", "#f39a9a");
 
+const FLOOR = Object.fromEntries(SLIDERS.map((s) => [s.key, s.floor])) as Record<ThresholdKey, number>;
+
 /** Below the threshold: red, lighter the closer to it. At or above: green. */
 function threshold(v: number | null, th: number, floor: number): string {
   if (v == null) return COLORS.noData;
   if (v >= th) return COLORS.yes;
-  const t = Math.max(0, Math.min(1, (v - floor) / (th - floor)));
+  const span = Math.max(th - floor, 1e-6);
+  const t = Math.max(0, Math.min(1, (v - floor) / span));
   return belowRamp(t);
 }
 
-const byCriteria = (m: Municipality) => (m.pass ? COLORS.yes : RED_RAMP[Math.min(m.met, 4)]);
+/** Green if every enabled criterion is met; otherwise red, darker the fewer are met. */
+export function shadeForMet(met: number, total: number): string {
+  if (met >= total) return COLORS.yes;
+  return RED_RAMP[Math.min(4, Math.floor((met / total) * 5))];
+}
 
-export function fillFor(mode: MapMode, m: Municipality): string {
+export function criteriaShade(m: Municipality): string {
+  return m.pass ? COLORS.yes : shadeForMet(m.met, m.total);
+}
+
+export function fillFor(mode: MapMode, m: Municipality, c: Criteria): string {
   switch (mode) {
     case "res":
     case "n":
-      return byCriteria(m);
+      return criteriaShade(m);
     case "esg":
-      return threshold(m.esg ?? 0, THRESHOLDS.esgoto, 0); // no declared network = 0%
+      return threshold(m.esg ?? 0, c.esg.min, FLOOR.esg); // no declared network = 0%
     case "agua":
-      return threshold(m.agua, THRESHOLDS.agua, 30);
+      return threshold(m.agua, c.agua.min, FLOOR.agua);
     case "aps":
-      return threshold(m.aps, THRESHOLDS.aps, 30);
+      return threshold(m.aps, c.aps.min, FLOOR.aps);
     case "ideb":
-      return threshold(m.ideb, THRESHOLDS.ideb, 3.5);
+      return threshold(m.ideb, c.ideb.min, FLOOR.ideb);
   }
 }

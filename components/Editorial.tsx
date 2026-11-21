@@ -1,7 +1,12 @@
 import { dec1, fmt, pct } from "@/lib/format";
+import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
 
-export function Editorial({ stats }: { stats: Stats }) {
+/**
+ * The argument, under the bill's own criteria (numbers are computed at build time).
+ * Note: Ceará and Sobral figures are read from the data, not hard-coded.
+ */
+export function Editorial({ stats, municipalities }: { stats: Stats; municipalities: Municipality[] }) {
   const popShare = (stats.popPass / stats.popTotal) * 100;
   const sp = stats.byUf.find((u) => u.key === "SP")?.pass ?? 0;
   const north = stats.byRegion.find((r) => r.key === "Norte")?.pass ?? 0;
@@ -9,8 +14,13 @@ export function Editorial({ stats }: { stats: Stats }) {
   const capitalsPassing = stats.capitals.filter((m) => m.pass).length;
   const capitals = [...stats.capitals].sort((a, b) => (b.esg ?? 0) - (a.esg ?? 0));
 
+  const ce = municipalities.filter((m) => m.uf === "CE");
+  const ceIdeb = ce.filter((m) => m.okIdeb).length;
+  const ceEsg = ce.filter((m) => m.okEsg).length;
+  const sobral = municipalities.find((m) => m.id === 2312908);
+
   return (
-    <article className="ed">
+    <article className="ed" id="argumento">
       <div>
         <div className="kicker">O buraco é embaixo</div>
         <h2>O problema do Brasil não é o show. É o esgoto.</h2>
@@ -25,7 +35,8 @@ export function Editorial({ stats }: { stats: Stats }) {
         <p>
           O que mais derruba é o esgoto: <strong>{fmt(stats.failEsg)} municípios</strong> não coletam o esgoto de 90%
           da população. Em {fmt(stats.esgBelow50)} deles, menos da metade tem coleta. E {fmt(stats.esgNoData)} nem
-          declaram ter rede pública de esgoto.
+          declaram ter rede pública de esgoto. Outras <strong>{fmt(stats.onlySewage)} cidades</strong> cumprem todo o
+          resto e só caem no esgoto.
         </p>
         <p>
           Sem coleta, o esgoto vai para fossa, vala ou direto para o rio. É dali que muita cidade capta a água que vai
@@ -51,6 +62,16 @@ export function Editorial({ stats }: { stats: Stats }) {
         <div className="fact">
           <b className="g num">{pct(popShare)}</b>
           <span>dos brasileiros moram numa cidade que passaria no filtro</span>
+        </div>
+        <div className="fact">
+          <b className="num">
+            {ceIdeb}
+            <small> / {ce.length}</small>
+          </b>
+          <span>
+            municípios do Ceará chegam a Ideb 7,0. No esgoto, {ceEsg === 0 ? "nenhum" : ceEsg} chega a 90%.
+            {sobral && ` Sobral tem Ideb ${dec1(sobral.ideb)} e coleta o esgoto de ${pct(sobral.esg ?? 0, 0)} da população.`}
+          </span>
         </div>
         <div className="fact">
           <span>Capitais: esgoto e Ideb</span>

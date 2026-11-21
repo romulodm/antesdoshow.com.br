@@ -1,5 +1,6 @@
-import { belowRamp, type MapMode } from "@/lib/colors";
-import { COLORS, RED_RAMP } from "@/lib/constants";
+import { belowRamp, shadeForMet, type MapMode } from "@/lib/colors";
+import { COLORS } from "@/lib/constants";
+import { enabledCount, formatThreshold, SLIDERS, type Criteria, type ThresholdKey } from "@/lib/criteria";
 import { fmt } from "@/lib/format";
 import type { Stats } from "@/lib/stats";
 
@@ -9,21 +10,28 @@ function Swatch({ color }: { color: string }) {
   return <span className="sw" style={{ background: color }} />;
 }
 
-function CriteriaRamp() {
+function CriteriaRamp({ k }: { k: number }) {
   return (
-    <div className="ramp">
-      {RED_RAMP.map((c) => (
-        <i key={c} style={{ background: c }} />
-      ))}
-      <i style={{ background: COLORS.yes }} />
-    </div>
+    <>
+      <div className="ramp">
+        {Array.from({ length: k + 1 }, (_, i) => (
+          <i key={i} style={{ background: shadeForMet(i, k) }} />
+        ))}
+      </div>
+      <div className="rl">
+        <span>0 critérios</span>
+        <span>{k}</span>
+      </div>
+    </>
   );
 }
 
-function ThresholdLegend(p: { title: string; low: string; meta: string; reached: number; noData?: boolean }) {
+function ThresholdLegend({ k, criteria, stats }: { k: ThresholdKey; criteria: Criteria; stats: Stats }) {
+  const spec = SLIDERS.find((s) => s.key === k)!;
+  const fail = { esg: stats.failEsg, agua: stats.failAgua, aps: stats.failAps, ideb: stats.failIdeb }[k];
   return (
     <>
-      <b>{p.title}</b>
+      <b>{spec.name}</b>
       <div className="ramp">
         {BELOW_STEPS.map((c) => (
           <i key={c} style={{ background: c }} />
@@ -31,71 +39,50 @@ function ThresholdLegend(p: { title: string; low: string; meta: string; reached:
         <i style={{ background: COLORS.yes, flex: 1.4 }} />
       </div>
       <div className="rl">
-        <span>{p.low} ou menos</span>
-        <span>{p.meta}</span>
+        <span>{formatThreshold(k, spec.floor)} ou menos</span>
+        <span>meta {formatThreshold(k, criteria[k].min)}</span>
       </div>
       <div className="row">
         <Swatch color={COLORS.yes} />
-        {fmt(p.reached)} chegam lá
+        {fmt(stats.total - fail)} chegam lá
       </div>
-      {p.noData && (
+      {k !== "esg" && (
         <div className="row">
           <Swatch color={COLORS.noData} />
           sem dado
         </div>
       )}
+      {!criteria[k].on && <div className="row muted">critério desligado no cenário</div>}
     </>
   );
 }
 
-export function Legend({ mode, stats }: { mode: MapMode; stats: Stats }) {
-  const N = stats.total;
+export function Legend({ mode, stats, criteria }: { mode: MapMode; stats: Stats; criteria: Criteria }) {
+  const k = enabledCount(criteria);
   let body: React.ReactNode;
-  switch (mode) {
-    case "res":
-      body = (
-        <>
-          <div className="row">
-            <Swatch color={COLORS.yes} />
-            <b>Pode pagar show</b>&nbsp;<span className="num">{fmt(stats.pass)}</span>
-          </div>
-          <div className="row">
-            <Swatch color={COLORS.no} />
-            <b>Barrada</b>&nbsp;<span className="num">{fmt(N - stats.pass)}</span>
-          </div>
-          <CriteriaRamp />
-          <div className="rl">
-            <span>0 critérios</span>
-            <span>5</span>
-          </div>
-        </>
-      );
-      break;
-    case "n":
-      body = (
-        <>
-          <b>Critérios cumpridos</b>
-          <CriteriaRamp />
-          <div className="rl">
-            {[0, 1, 2, 3, 4, 5].map((k) => (
-              <span key={k}>{k}</span>
-            ))}
-          </div>
-        </>
-      );
-      break;
-    case "esg":
-      body = <ThresholdLegend title="Esgoto coletado" low="0%" meta="meta 90%" reached={N - stats.failEsg} />;
-      break;
-    case "agua":
-      body = <ThresholdLegend title="Água potável" low="30%" meta="meta 90%" reached={N - stats.failAgua} noData />;
-      break;
-    case "aps":
-      body = <ThresholdLegend title="Cobertura da APS" low="30%" meta="meta 80%" reached={N - stats.failAps} noData />;
-      break;
-    case "ideb":
-      body = <ThresholdLegend title="Ideb anos iniciais" low="3,5" meta="meta 7,0" reached={N - stats.failIdeb} noData />;
-      break;
+  if (mode === "res") {
+    body = (
+      <>
+        <div className="row">
+          <Swatch color={COLORS.yes} />
+          <b>Pode pagar show</b>&nbsp;<span className="num">{fmt(stats.pass)}</span>
+        </div>
+        <div className="row">
+          <Swatch color={COLORS.no} />
+          <b>Barrada</b>&nbsp;<span className="num">{fmt(stats.total - stats.pass)}</span>
+        </div>
+        {k > 0 && <CriteriaRamp k={k} />}
+      </>
+    );
+  } else if (mode === "n") {
+    body = (
+      <>
+        <b>Critérios cumpridos</b>
+        {k > 0 ? <CriteriaRamp k={k} /> : <div className="row muted">nenhum critério ligado</div>}
+      </>
+    );
+  } else {
+    body = <ThresholdLegend k={mode} criteria={criteria} stats={stats} />;
   }
   return <div className="legend">{body}</div>;
 }

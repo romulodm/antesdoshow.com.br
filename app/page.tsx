@@ -1,38 +1,43 @@
+import type { Metadata } from "next";
 import { CriteriaPanel } from "@/components/CriteriaPanel";
 import { Editorial } from "@/components/Editorial";
 import { Explorer } from "@/components/Explorer";
 import { Header } from "@/components/Header";
+import { Incentives } from "@/components/Incentives";
 import { Methodology } from "@/components/Methodology";
+import { ScenarioProvider } from "@/components/ScenarioContext";
 import { Scoreboard } from "@/components/Scoreboard";
 import { ViewProvider } from "@/components/ViewContext";
 import { DATA_EDITIONS } from "@/lib/constants";
+import { munData, plMunicipalities, plStats } from "@/lib/data";
 import { fmt } from "@/lib/format";
-import { munData, stats } from "@/lib/data";
-import type { Metadata } from "next";
 
-const description = `Só ${fmt(stats.pass)} de ${fmt(stats.total)} cidades passariam nos critérios do PL 5870/2026 para pagar show com dinheiro público. O esgoto é o que mais derruba: ${fmt(stats.failEsg)} não coletam 90%.`;
+const description = `Só ${fmt(plStats.pass)} de ${fmt(plStats.total)} cidades passariam nos critérios do PL 5870/2026 para pagar show com dinheiro público. O esgoto é o que mais derruba: ${fmt(plStats.failEsg)} não coletam 90%. Teste outras metas e veja o que já premia boa gestão no Brasil.`;
 
 export const metadata: Metadata = {
   description,
-  openGraph: { title: "Quem pode pagar show", description, type: "website", locale: "pt_BR" },
-  twitter: { card: "summary_large_image", title: "Quem pode pagar show", description },
+  openGraph: { title: "Responsabilidade gerencial", description, type: "website", locale: "pt_BR" },
+  twitter: { card: "summary_large_image", title: "Responsabilidade gerencial", description },
 };
 
 export default function Page() {
   return (
     <ViewProvider>
-      <Header />
-      <Scoreboard stats={stats} />
-      <main className="grid">
-        <CriteriaPanel stats={stats} />
-        <Explorer data={munData} />
-      </main>
-      <Editorial stats={stats} />
-      <Methodology stats={stats} />
-      <footer>
-        <span>Dados: {DATA_EDITIONS}</span>
-        <span>Malha: IBGE via geodata-br</span>
-      </footer>
+      <ScenarioProvider data={munData}>
+        <Header />
+        <Scoreboard />
+        <main className="grid">
+          <CriteriaPanel />
+          <Explorer />
+        </main>
+        <Editorial stats={plStats} municipalities={plMunicipalities} />
+        <Incentives stats={plStats} municipalities={plMunicipalities} />
+        <Methodology stats={plStats} />
+        <footer>
+          <span>Dados: {DATA_EDITIONS}</span>
+          <span>Malha municipal: IBGE</span>
+        </footer>
+      </ScenarioProvider>
     </ViewProvider>
   );
 }

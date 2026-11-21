@@ -1,4 +1,4 @@
-import { THRESHOLDS } from "./constants";
+import { CRITERION_LABEL, FAVELA_MAX, type Criteria } from "./criteria";
 import { searchKey } from "./format";
 
 /**
@@ -11,12 +11,13 @@ export type CompactData = {
 };
 
 /**
+ * Raw indicators of one municipality.
  * `fav` encodes the favela criterion:
  *   >= 0 : % of population living in favelas (0 = none mapped by IBGE)
  *   -1   : has favelas mapped, % not verified
  *   -2   : has 1-3 small favelas, treated as below 5% (estimated)
  */
-export type Municipality = {
+export type MunicipalityBase = {
   id: number;
   nome: string;
   uf: string;
@@ -27,21 +28,28 @@ export type Municipality = {
   ideb: number | null;
   fav: number;
   nfcu: number;
-  pass: boolean;
+  key: string;
+};
+
+/** A municipality tested against one scenario. */
+export type Municipality = MunicipalityBase & {
+  // Whether each threshold is reached, regardless of the criterion being switched on.
   okEsg: boolean;
   okAgua: boolean;
   okAps: boolean;
   okIdeb: boolean;
   okFav: boolean;
-  favUnknown: boolean;
-  /** Criteria met, 0..5. An unverified favela % counts in the city's favor. */
+  /** Favela % not verified while the favela criterion is on: counted as met, flagged in the UI. */
+  favPending: boolean;
+  /** Enabled criteria met / enabled criteria in the scenario. */
   met: number;
-  /** Names of the criteria the city fails. */
+  total: number;
+  /** Names of the enabled criteria the city fails. */
   missing: string[];
-  key: string;
+  pass: boolean;
 };
 
-export function decode(data: CompactData): Municipality[] {
+export function decode(data: CompactData): MunicipalityBase[] {
   const idx = (c: string) => {
     const i = data.cols.indexOf(c);
     if (i < 0) throw new Error(`mun.json is missing column "${c}"`);
@@ -49,45 +57,59 @@ export function decode(data: CompactData): Municipality[] {
   };
   const I = {
     id: idx("id"), nome: idx("nome"), uf: idx("uf"), pop: idx("pop"), esg: idx("esg"),
-    agua: idx("agua"), aps: idx("aps"), ideb: idx("ideb"), fav: idx("fav"), nfcu: idx("nfcu"), pass: idx("pass"),
+    agua: idx("agua"), aps: idx("aps"), ideb: idx("ideb"), fav: idx("fav"), nfcu: idx("nfcu"),
   };
   const num = (v: unknown) => (v == null ? null : Number(v));
 
   return data.rows.map((r) => {
-    const esg = num(r[I.esg]);
-    const agua = num(r[I.agua]);
-    const aps = num(r[I.aps]);
-    const ideb = num(r[I.ideb]);
-    const fav = Number(r[I.fav]);
-
-    const okEsg = esg != null && esg >= THRESHOLDS.esgoto;
-    const okAgua = agua != null && agua >= THRESHOLDS.agua;
-    const okAps = aps != null && aps >= THRESHOLDS.aps;
-    const okIdeb = ideb != null && ideb >= THRESHOLDS.ideb;
-    const favUnknown = fav === -1;
-    const okFav = fav === 0 || fav === -2 || (fav > 0 && fav < THRESHOLDS.favelas);
-
-    const met = [okEsg, okAgua, okAps, okIdeb, okFav || favUnknown].filter(Boolean).length;
-    const missing = [
-      !okEsg && "esgoto",
-      !okAgua && "água",
-      !okAps && "Atenção Primária",
-      !okIdeb && "Ideb",
-      !okFav && !favUnknown && "favelas",
-    ].filter((x): x is string => Boolean(x));
-
     const nome = String(r[I.nome]);
     return {
       id: Number(r[I.id]),
       nome,
       uf: String(r[I.uf]),
       pop: num(r[I.pop]),
-      esg, agua, aps, ideb, fav,
+      esg: num(r[I.esg]),
+      agua: num(r[I.agua]),
+      aps: num(r[I.aps]),
+      ideb: num(r[I.ideb]),
+      fav: Number(r[I.fav]),
       nfcu: Number(r[I.nfcu]),
-      pass: Number(r[I.pass]) === 1,
-      okEsg, okAgua, okAps, okIdeb, okFav, favUnknown,
-      met, missing,
       key: searchKey(nome),
     };
   });
+}
+
+export function evaluate(m: MunicipalityBase, c: Criteria): Municipality {
+  // A municipality with no declared sewage network counts as 0%.
+  const okEsg = (m.esg ?? 0) >= c.esg.min;
+  const okAgua = m.agua != null && m.agua >= c.agua.min;
+  const okAps = m.aps != null && m.aps >= c.aps.min;
+  const okIdeb = m.ideb != null && m.ideb >= c.ideb.min;
+  const favUnverified = m.fav === -1;
+  const okFav = m.fav === 0 || m.fav === -2 || favUnverified || (m.fav > 0 && m.fav < FAVELA_MAX);
+  // Only worth flagging when the favela criterion is part of the scenario.
+  const favPending = favUnverified && c.fav.on;
+
+  const checks: [boolean, boolean, string][] = [
+    [c.esg.on, okEsg, CRITERION_LABEL.esg],
+    [c.agua.on, okAgua, CRITERION_LABEL.agua],
+    [c.aps.on, okAps, CRITERION_LABEL.aps],
+    [c.ideb.on, okIdeb, CRITERION_LABEL.ideb],
+    [c.fav.on, okFav, CRITERION_LABEL.fav],
+  ];
+  const enabled = checks.filter(([on]) => on);
+  const missing = enabled.filter(([, ok]) => !ok).map(([, , label]) => label);
+
+  return {
+    ...m,
+    okEsg, okAgua, okAps, okIdeb, okFav, favPending,
+    met: enabled.length - missing.length,
+    total: enabled.length,
+    missing,
+    pass: missing.length === 0,
+  };
+}
+
+export function evaluateAll(ms: MunicipalityBase[], c: Criteria): Municipality[] {
+  return ms.map((m) => evaluate(m, c));
 }

@@ -4,9 +4,13 @@ import { useMemo, useState } from "react";
 import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
+import { useScenario } from "./ScenarioContext";
 import { useView } from "./ViewContext";
 
 type Tab = "pass" | "almost" | "capitals";
+
+// Long lists (lenient scenarios can pass thousands of cities) are cut to keep the panel responsive.
+const MAX_ITEMS = 300;
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "pass", label: "Passam" },
@@ -32,7 +36,7 @@ function Item({ m, rank, onClick }: { m: Municipality; rank: number; onClick: ()
         </b>
         <small>
           {m.pass
-            ? `${fmt(m.pop)} hab. · esgoto ${pct(m.esg, 0)} · Ideb ${dec1(m.ideb)}`
+            ? `${fmt(m.pop)} hab. · esgoto ${pct(m.esg ?? 0, 0)} · Ideb ${dec1(m.ideb)}${m.favPending ? " · favelas a conferir" : ""}`
             : `falta: ${m.missing.join(", ")}`}
         </small>
       </span>
@@ -75,14 +79,15 @@ function ByState({ stats }: { stats: Stats }) {
   );
 }
 
-export function CityList({ municipalities, stats }: { municipalities: Municipality[]; stats: Stats }) {
+export function CityList() {
+  const { municipalities, stats } = useScenario();
   const { view, setView, select } = useView();
   const [tab, setTab] = useState<Tab>("pass");
 
   const lists = useMemo(
     () => ({
       pass: municipalities.filter((m) => m.pass).sort(byPop),
-      almost: municipalities.filter((m) => !m.pass && m.met === 4).sort(byPop),
+      almost: municipalities.filter((m) => !m.pass && m.missing.length === 1).sort(byPop),
       capitals: [...stats.capitals].sort((a, b) => b.met - a.met || byPop(a, b)),
     }),
     [municipalities, stats.capitals],
@@ -93,7 +98,9 @@ export function CityList({ municipalities, stats }: { municipalities: Municipali
   const hint = showStates
     ? "Municípios que passam no filtro, por estado"
     : tab === "pass"
-      ? `${fmt(items.length)} cidades, da maior para a menor`
+      ? items.length
+        ? `${fmt(items.length)} cidades, da maior para a menor`
+        : "Nenhuma cidade passa neste cenário"
       : tab === "almost"
         ? `${fmt(items.length)} cidades barradas por um critério só`
         : capitalsHint(stats.capitals.filter((m) => m.pass).length, stats.capitals.length);
@@ -121,7 +128,16 @@ export function CityList({ municipalities, stats }: { municipalities: Municipali
         {showStates ? (
           <ByState stats={stats} />
         ) : (
-          items.map((m, i) => <Item key={m.id} m={m} rank={i + 1} onClick={() => select(m.id, true)} />)
+          <>
+            {items.slice(0, MAX_ITEMS).map((m, i) => (
+              <Item key={m.id} m={m} rank={i + 1} onClick={() => select(m.id, true)} />
+            ))}
+            {items.length > MAX_ITEMS && (
+              <p className="hint more">
+                e mais {fmt(items.length - MAX_ITEMS)} cidades menores. Use a busca para achar uma específica.
+              </p>
+            )}
+          </>
         )}
       </div>
     </aside>

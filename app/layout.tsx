@@ -4,7 +4,7 @@ import "@fontsource-variable/source-serif-4";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Quem pode pagar show",
+  title: "Responsabilidade gerencial",
 };
 
 export const viewport: Viewport = {

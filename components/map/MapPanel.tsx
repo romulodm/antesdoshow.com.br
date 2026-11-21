@@ -7,8 +7,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { BASE_PATH, COLORS, UF_BY_CODE } from "@/lib/constants";
 import { fillFor, MAP_MODES, type MapMode } from "@/lib/colors";
-import type { Municipality } from "@/lib/municipality";
-import type { Stats } from "@/lib/stats";
+import { useScenario } from "../ScenarioContext";
 import { useView } from "../ViewContext";
 import { Legend } from "./Legend";
 import { Tooltip, type TipState } from "./Tooltip";
@@ -34,15 +33,8 @@ const stateOf = (id: number) => Math.floor(id / 1e5);
 // IBGE code -> state code, for a TopoJSON geometry whose properties are { id }.
 const stateOfGeom = (g: { properties?: unknown }) => stateOf((g.properties as Props).id);
 
-export function MapPanel({
-  municipalities,
-  byId,
-  stats,
-}: {
-  municipalities: Municipality[];
-  byId: Map<number, Municipality>;
-  stats: Stats;
-}) {
+export function MapPanel() {
+  const { municipalities, byId, stats, applied } = useScenario();
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const handles = useRef<MapHandles | null>(null);
@@ -161,9 +153,9 @@ export function MapPanel({
   useEffect(() => {
     handles.current?.paths.attr("fill", (f) => {
       const m = byId.get(f.properties.id);
-      return m ? fillFor(mode, m) : COLORS.noData;
+      return m ? fillFor(mode, m, applied) : COLORS.noData;
     });
-  }, [topo, mode, byId]);
+  }, [topo, mode, byId, applied]);
 
   // 4. Highlight (and optionally fly to) the selected city.
   useEffect(() => {
@@ -230,7 +222,7 @@ export function MapPanel({
         {!topo && (
           <p className="mapstatus">{loadError ? "Não foi possível carregar o mapa. Recarregue a página." : "Carregando mapa…"}</p>
         )}
-        <Legend mode={mode} stats={stats} />
+        <Legend mode={mode} stats={stats} criteria={applied} />
         <div className="zoom">
           <button type="button" aria-label="Aproximar" onClick={() => zoomBy(1.6)}>
             +
@@ -242,7 +234,7 @@ export function MapPanel({
       </div>
 
       <CitySearch municipalities={municipalities} onPick={(m) => select(m.id, true)} />
-      <Tooltip tip={tip} city={tipCity} />
+      <Tooltip tip={tip} city={tipCity} criteria={applied} />
     </section>
   );
 }

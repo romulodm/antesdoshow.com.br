@@ -6,6 +6,8 @@ export type GroupStat = { key: string; total: number; pass: number; esgOk: numbe
 export type Stats = {
   total: number;
   pass: number;
+  /** Passing cities whose favela % is not verified (only possible in custom scenarios). */
+  passFavPending: number;
   popPass: number;
   popTotal: number;
   failEsg: number;
@@ -15,7 +17,9 @@ export type Stats = {
   esgNoData: number;
   esgBelow50: number;
   withFavelas: number;
-  /** Number of municipalities meeting 0..5 criteria (index = criteria met). */
+  /** Municipalities failing only because of sewage. */
+  onlySewage: number;
+  /** Number of municipalities by criteria met (index = criteria met, last = all). */
   distribution: number[];
   byUf: GroupStat[];
   byRegion: GroupStat[];
@@ -39,14 +43,16 @@ export function computeStats(ms: Municipality[]): Stats {
   const count = (f: (m: Municipality) => boolean) => ms.reduce((n, m) => n + (f(m) ? 1 : 0), 0);
   const sumPop = (f: (m: Municipality) => boolean) => ms.reduce((n, m) => n + (f(m) ? m.pop ?? 0 : 0), 0);
 
-  const distribution = [0, 0, 0, 0, 0, 0];
-  for (const m of ms) distribution[m.pass ? 5 : Math.min(m.met, 4)] += 1;
+  const k = ms[0]?.total ?? 5;
+  const distribution = Array.from({ length: k + 1 }, () => 0);
+  for (const m of ms) distribution[m.met] += 1;
 
   const byId = new Map(ms.map((m) => [m.id, m]));
 
   return {
     total: ms.length,
     pass: count((m) => m.pass),
+    passFavPending: count((m) => m.pass && m.favPending),
     popPass: sumPop((m) => m.pass),
     popTotal: sumPop(() => true),
     failEsg: count((m) => !m.okEsg),
@@ -56,6 +62,7 @@ export function computeStats(ms: Municipality[]): Stats {
     esgNoData: count((m) => m.esg == null),
     esgBelow50: count((m) => (m.esg ?? 0) < 50),
     withFavelas: count((m) => m.nfcu > 0),
+    onlySewage: count((m) => m.missing.length === 1 && m.missing[0] === "esgoto"),
     distribution,
     byUf: group(ms, (m) => m.uf),
     byRegion: group(ms, (m) => REGION_BY_UF[m.uf] ?? "?"),

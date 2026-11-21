@@ -1,8 +1,8 @@
 {
-  "name": "pl-5870-filtro",
+  "name": "responsabilidade-gerencial",
   "version": "1.0.0",
   "private": true,
-  "description": "Quais cidades brasileiras poderiam pagar show com dinheiro público pelos critérios do PL 5870/2026",
+  "description": "Gestão municipal em dados: quais cidades cumprem o básico em saneamento, saúde e educação, a partir dos critérios do PL 5870/2026",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

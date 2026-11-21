@@ -10,6 +10,7 @@ const SOURCES = [
   { label: "Relatórios públicos da APS (e-Gestor)", href: "https://relatorioaps.saude.gov.br/" },
   { label: "INEP, resultados do Ideb", href: "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados" },
   { label: "IBGE, Favelas e Comunidades Urbanas", href: "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/tipologias-do-territorio/15788" },
+  { label: "IBGE, API de malhas territoriais", href: "https://servicodados.ibge.gov.br/api/docs/malhas?versao=4" },
 ];
 
 export function Methodology({ stats }: { stats: Stats }) {
@@ -59,9 +60,10 @@ export function Methodology({ stats }: { stats: Stats }) {
           esgoto é o que mais derruba.
         </p>
         <p>
-          O mapa usa a malha municipal do IBGE simplificada; 7 municípios criados mais recentemente entram na contagem
-          mas não aparecem no desenho.
+          Nos cenários personalizados, cidades com favela mapeada cujo percentual não foi conferido contam como
+          aprovadas nesse critério e aparecem marcadas como &quot;a conferir&quot;.
         </p>
+        <p>O mapa usa a malha municipal vigente do IBGE (API de malhas, qualidade mínima), com os 5.571 municípios.</p>
         <h3>Fontes</h3>
         <ul>
           {SOURCES.map((s) => (

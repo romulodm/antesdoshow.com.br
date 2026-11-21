@@ -1,5 +1,5 @@
 """
-Gera os dados do site pl-5870-filtro.
+Gera os dados do site responsabilidade-gerencial.
 
 Testa os 5.571 municípios contra os critérios do PL 5870/2026:
   esgoto >= 90% | água >= 90% | Atenção Primária >= 80% | Ideb anos iniciais >= 7,0 | favelas < 5%
