@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { WORLD_GRID, WORLD_NO_DATA, WORLD_RAMP, WORLD_SEA, worldShade } from "@/lib/colors";
+import {
+  domainPosition,
+  WORLD_GRADIENT,
+  WORLD_GRID,
+  WORLD_NO_DATA,
+  WORLD_SEA,
+  worldShade,
+  type Domain,
+} from "@/lib/colors";
 import { BASE_PATH } from "@/lib/constants";
 import { cn } from "@/lib/cn";
-import { INDICATORS, scoreOf, type CountryData, type WorldMode } from "@/lib/world";
+import { formatScore, INDICATORS, scoreOf, type CountryData, type WorldMode } from "@/lib/world";
 import { buildWorldShapes, type WorldShapes, type WorldTopology } from "@/lib/worldGeo";
 
 /** Loads the country shapes once and projects them. */
@@ -27,32 +35,27 @@ function useWorldShapes() {
   return { shapes, failed };
 }
 
-/** Class labels for the legend, in the unit of the selected indicator. */
-function legendLabels(mode: WorldMode): string[] {
-  const edges = [0, 20, 40, 60, 80, 100];
-  const unit = (i: number) => {
-    if (mode === "media" || mode === "saude") return String(i);
-    if (mode === "edu") return String(Math.round(INDICATORS.edu.fromIndex(i)));
-    return `${i}%`;
-  };
-  return edges.slice(0, -1).map((e, i) => `${unit(e)}–${unit(edges[i + 1])}`);
-}
-
-function Legend({ mode }: { mode: WorldMode }) {
-  const labels = legendLabels(mode);
+/** Gradient from the lowest to the highest country, with a tick where Brazil is. */
+function Legend({ mode, domain, brazilScore }: { mode: WorldMode; domain: Domain; brazilScore: number | null }) {
+  const title = mode === "media" ? "Média (0 a 100)" : INDICATORS[mode].label;
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-2 text-[11.5px] text-muted">
       <div className="w-full max-w-[370px]">
-        <div className="mb-1">
-          {mode === "media" ? "Média (0 a 100)" : `${INDICATORS[mode].label}${mode === "edu" ? " (pontos)" : ""}`}
+        <div className="mb-1">{title}: do país mais baixo ao mais alto</div>
+        <div className="relative">
+          <i className="block h-2 rounded-sm" style={{ background: WORLD_GRADIENT }} />
+          {brazilScore != null && (
+            <span
+              className="absolute -top-[3px] h-[14px] w-0.5 -translate-x-1/2 bg-white"
+              style={{ left: `${domainPosition(brazilScore, domain) * 100}%` }}
+              title="Brasil"
+            />
+          )}
         </div>
-        <div className="grid grid-cols-5">
-          {WORLD_RAMP.map((color, i) => (
-            <div key={color} className="min-w-0">
-              <i className="block h-2" style={{ background: color }} />
-              <span className="mt-1 block truncate tabular-nums">{labels[i]}</span>
-            </div>
-          ))}
+        <div className="mt-1 flex justify-between tabular-nums">
+          <span>{formatScore(domain[0], mode)}</span>
+          {brazilScore != null && <span className="text-ink">Brasil: {formatScore(brazilScore, mode)}</span>}
+          <span>{formatScore(domain[1], mode)}</span>
         </div>
       </div>
       <span className="flex items-center gap-1.5 pb-[18px]">
@@ -71,11 +74,13 @@ export type HoverInfo = { iso3: string; x: number; y: number } | null;
 export function WorldMap({
   byIso,
   mode,
+  domain,
   hovered,
   onHover,
 }: {
   byIso: Map<string, CountryData>;
   mode: WorldMode;
+  domain: Domain;
   hovered: string | null;
   onHover: (info: HoverInfo) => void;
 }) {
@@ -83,9 +88,9 @@ export function WorldMap({
 
   const fills = useMemo(() => {
     const out = new Map<string, string>();
-    for (const [iso3, c] of byIso) out.set(iso3, worldShade(scoreOf(c, mode)));
+    for (const [iso3, c] of byIso) out.set(iso3, worldShade(scoreOf(c, mode), domain));
     return out;
-  }, [byIso, mode]);
+  }, [byIso, mode, domain]);
 
   if (!shapes) {
     return (
@@ -160,7 +165,7 @@ export function WorldMap({
         )}
       </svg>
       <div className="mt-3">
-        <Legend mode={mode} />
+        <Legend mode={mode} domain={domain} brazilScore={byIso.has("BRA") ? scoreOf(byIso.get("BRA")!, mode) : null} />
       </div>
     </>
   );

@@ -92,8 +92,9 @@ export function fillFor(mode: MapMode, m: Municipality, c: Criteria): string {
 /* ---------- world map ---------- */
 
 /**
- * Five classes of a 0-100 score (0-20, 20-40, ... 80-100): the stronger the blue, the better,
- * from a greyish blue to a vivid one. Blue keeps the world map apart from the green/graphite of
+ * Color stops of a continuous scale: the stronger the blue, the better, from a greyish blue
+ * (lowest value among the countries) to a vivid one (highest). The scale is stretched over the
+ * range of each indicator, so close values (84 vs 88) still get different shades. Blue keeps the world map apart from the green/graphite of
  * the Brazilian map. Validated as an ordinal ramp on the card surface (#141416): single hue,
  * lightness rising step by step, weakest step above 2:1 contrast.
  */
@@ -109,7 +110,20 @@ export const WORLD_NO_DATA = "#2a2a2f";
 export const WORLD_SEA = "#101013";
 export const WORLD_GRID = "#1c1c21";
 
-export function worldShade(score: number | null): string {
-  if (score == null) return WORLD_NO_DATA;
-  return WORLD_RAMP[Math.min(WORLD_RAMP.length - 1, Math.floor(score / 20))];
+/** Lowest and highest score among the countries, for the selected indicator. */
+export type Domain = [min: number, max: number];
+
+/** Position of a score in its domain, 0 to 1. */
+export function domainPosition(score: number, [min, max]: Domain): number {
+  return max > min ? Math.max(0, Math.min(1, (score - min) / (max - min))) : 0.5;
 }
+
+export function worldShade(score: number | null, domain: Domain): string {
+  if (score == null) return WORLD_NO_DATA;
+  const pos = domainPosition(score, domain) * (WORLD_RAMP.length - 1);
+  const i = Math.min(Math.floor(pos), WORLD_RAMP.length - 2);
+  return mix(WORLD_RAMP[i], WORLD_RAMP[i + 1], pos - i);
+}
+
+/** CSS gradient of the scale, for the legend. */
+export const WORLD_GRADIENT = `linear-gradient(to right, ${WORLD_RAMP.join(", ")})`;

@@ -118,6 +118,21 @@ export function displayValue(c: CountryData, mode: WorldMode): string {
   return INDICATORS[mode].format(c[mode]);
 }
 
+/** Lowest and highest score among the countries with data. */
+export function scoreDomain(countries: CountryData[], mode: WorldMode): [number, number] {
+  const scores = countries.flatMap((c) => {
+    const s = scoreOf(c, mode);
+    return s == null ? [] : [s];
+  });
+  return [Math.min(...scores), Math.max(...scores)];
+}
+
+/** A 0-100 score written in the unit of the mode (for legend labels). */
+export function formatScore(score: number, mode: WorldMode): string {
+  if (mode === "media") return fmt(Math.round(score));
+  return INDICATORS[mode].format(INDICATORS[mode].fromIndex(score));
+}
+
 export type Ranking = { position: number; total: number };
 
 /** Position = 1 + number of countries with a strictly higher score (ties share a position). */

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { worldShade } from "@/lib/colors";
+import { worldShade, type Domain } from "@/lib/colors";
 import {
   displayValue,
   INDICATOR_KEYS,
@@ -10,6 +10,7 @@ import {
   MIN_FOR_AVERAGE,
   PEERS,
   rankOf,
+  scoreDomain,
   scoreOf,
   WORLD_MODES,
   type CountryData,
@@ -56,7 +57,7 @@ function BrazilSummary({
 }
 
 /** Brazil next to selected countries, sorted by the selected mode ("—" = no data). */
-function PeerBars({ byIso, mode }: { byIso: Map<string, CountryData>; mode: WorldMode }) {
+function PeerBars({ byIso, mode, domain }: { byIso: Map<string, CountryData>; mode: WorldMode; domain: Domain }) {
   const rows = PEERS.flatMap((iso3) => {
     const c = byIso.get(iso3);
     return c ? [{ c, score: scoreOf(c, mode) }] : [];
@@ -74,7 +75,7 @@ function PeerBars({ byIso, mode }: { byIso: Map<string, CountryData>; mode: Worl
               <span className="h-2 overflow-hidden rounded-[3px] bg-track">
                 <i
                   className={cn("block h-full", isBrazil && "outline outline-1 outline-white")}
-                  style={{ width: `${score ?? 0}%`, background: worldShade(score) }}
+                  style={{ width: `${score ?? 0}%`, background: worldShade(score, domain) }}
                 />
               </span>
               <span className={cn("text-right tabular-nums", isBrazil ? "font-semibold text-ink" : "text-muted")}>
@@ -163,6 +164,7 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
   const brazil = byIso.get("BRA")!;
   const hoveredCountry = hover ? byIso.get(hover.iso3) : undefined;
+  const domain = useMemo(() => scoreDomain(countries, mode), [countries, mode]);
 
   return (
     <>
@@ -171,7 +173,7 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
       </div>
 
       <div className={cn(cardClass, "p-3 sm:p-4")}>
-        <WorldMap byIso={byIso} mode={mode} hovered={hover?.iso3 ?? null} onHover={setHover} />
+        <WorldMap byIso={byIso} mode={mode} domain={domain} hovered={hover?.iso3 ?? null} onHover={setHover} />
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[300px_minmax(0,1fr)]">
@@ -180,7 +182,7 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
           <BrazilSummary countries={countries} brazil={brazil} mode={mode} />
         </div>
         <div className={cardClass + " p-4"}>
-          <PeerBars byIso={byIso} mode={mode} />
+          <PeerBars byIso={byIso} mode={mode} domain={domain} />
         </div>
       </div>
 
