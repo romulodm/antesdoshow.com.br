@@ -32,9 +32,9 @@ button{font:inherit;color:inherit}
 .pill:hover{border-color:#3a3a40}
 
 /* placar */
-.score{margin:12px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 18px 12px;position:relative;overflow:hidden}
+.score{margin:12px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 18px 12px;position:relative;overflow:hidden}
 .score::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--yes)}
-.score-row{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:". title ." "left bar right";column-gap:18px;row-gap:8px;align-items:center}
+.score-row{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:". title ." "left bar right";column-gap:18px;row-gap:4px;align-items:center}
 .score-row>.side:not(.r){grid-area:left}
 .score-row>.side.r{grid-area:right}
 .score-row>.mid{grid-area:bar}
@@ -55,8 +55,9 @@ button{font:inherit;color:inherit}
 .bar small{font-weight:500;font-size:12px;opacity:.85}
 .bar .tick{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:#fff}
 .bar .tick span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#000;color:#fff;font-size:11px;font-weight:600;padding:2px 5px;border-radius:4px}
-.score-foot{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.score-foot{display:flex;justify-content:center;align-items:center;gap:6px 14px;margin-top:8px;text-align:center;color:var(--muted);font-size:12px;flex-wrap:wrap}
 .score-foot b{color:var(--yes);font-weight:600}
+.score-foot>span+span::before{content:"·";margin-right:14px;color:var(--line)}
 
 /* grade principal */
 .grid{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;gap:12px;margin:0 18px}

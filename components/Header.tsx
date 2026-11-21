@@ -8,7 +8,6 @@ export function Header() {
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 4h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
         </svg>
-        responsabilidade gerencial
       </div>
       <HeaderActions />
       <div className="pl">
