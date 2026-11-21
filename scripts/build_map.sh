@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera site/br_mun.topo.json a partir da malha municipal do IBGE (via tbrugz/geodata-br).
+# Gera public/data/br_mun.topo.json a partir da malha municipal do IBGE (via tbrugz/geodata-br).
 # Requer: curl, python3, npx (mapshaper).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,4 +19,4 @@ json.dump({"type": "FeatureCollection", "features": fs}, open("data/raw/geo/br_m
 print(len(fs), "municípios na malha")
 EOF
 npx -y mapshaper@0.6 data/raw/geo/br_mun.geojson -simplify 6% keep-shapes \
-  -o format=topojson quantization=20000 site/br_mun.topo.json
+  -o format=topojson quantization=20000 public/data/br_mun.topo.json

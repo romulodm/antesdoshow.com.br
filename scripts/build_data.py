@@ -5,9 +5,9 @@ Testa os 5.571 municípios contra os critérios do PL 5870/2026:
   esgoto >= 90% | água >= 90% | Atenção Primária >= 80% | Ideb anos iniciais >= 7,0 | favelas < 5%
 
 Saídas:
-  data/municipios.csv     tabela completa, um município por linha
-  site/mun.json           dados compactos consumidos pelo site
-  site/br_mun.topo.json   malha municipal simplificada (ver build_map.sh)
+  data/municipios.csv            tabela completa, um município por linha
+  data/mun.json                  dados compactos importados pelo site (Next.js) no build
+  public/data/br_mun.topo.json   malha municipal simplificada (ver build_map.sh)
 
 Fontes (baixar para data/raw/, que não é versionado):
   sinisa_snis.sqlite         https://github.com/fredferramenta/saneamento-br-dados/releases (SINISA 2023-2024 + SNIS)
@@ -78,6 +78,10 @@ def main():
 
     mun["pop"] = pd.read_csv(POP, index_col=0)["populacao"]
 
+    # Round before testing thresholds so the site (which reads the rounded values) agrees with this script.
+    for c in ["pct_agua", "pct_esg", "aps", "ideb"]:
+        mun[c] = mun[c].round(1)
+
     fcu = json.load(open(FCU, encoding="utf-8"))
     n_fcu = collections.Counter(int(f["id-municipio"]) for f in fcu)
     mun["n_fcu"] = mun.index.map(lambda k: n_fcu.get(k, 0))
@@ -108,33 +112,20 @@ def main():
     csv["pop_censo2022"] = csv["pop_censo2022"].astype("Int64")
     csv.to_csv(ROOT / "data" / "municipios.csv")
 
-    # estatísticas para o site
+    # The site computes all aggregates itself (lib/stats.ts); here we only print a summary.
     N = len(mun)
-    st = {
-        "n": N, "pass": int(mun["pass"].sum()),
-        "pop_pass": int(mun.loc[mun["pass"], "pop"].sum()), "pop_tot": int(mun["pop"].sum()),
-        "fail_esg": int((~mun.ok_esg).sum()), "fail_agua": int((~mun.ok_agua).sum()),
-        "fail_aps": int((~mun.ok_aps).sum()), "fail_ideb": int((~mun.ok_ideb).sum()),
-        "esg_nodata": int(mun.pct_esg.isna().sum()),
-        "esg_lt50": int((mun.pct_esg.fillna(0) < 50).sum()),
-        "fav_munis": int((mun.n_fcu > 0).sum()),
-        "reg": [{"regiao": r, "n": int(g.shape[0]), "p": int(g["pass"].sum()), "esg": int(g.ok_esg.sum())}
-                for r, g in mun.groupby("regiao")],
-        "uf": [{"uf": u, "n": int(g.shape[0]), "p": int(g["pass"].sum()), "esg": int(g.ok_esg.sum())}
-               for u, g in mun.groupby("uf")],
-    }
 
     r1 = lambda v: None if pd.isna(v) else round(float(v), 1)
     rows = [[int(k), r.nome, r.uf, None if pd.isna(r["pop"]) else int(r["pop"]),
              r1(r.pct_esg), r1(r.pct_agua), r1(r.aps), r1(r.ideb), round(float(r.fav), 1),
              int(r.n_fcu), int(bool(r["pass"]))] for k, r in mun.iterrows()]
     payload = {"cols": ["id", "nome", "uf", "pop", "esg", "agua", "aps", "ideb", "fav", "nfcu", "pass"],
-               "rows": rows, "stats": st}
-    with open(ROOT / "site" / "mun.json", "w", encoding="utf-8") as f:
+               "rows": rows}
+    with open(ROOT / "data" / "mun.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
-    print(f"{st['pass']} de {N} municípios passam no filtro")
-    print(f"esgoto < 90%: {st['fail_esg']} | sem rede declarada: {st['esg_nodata']}")
+    print(f"{int(mun['pass'].sum())} de {N} municípios passam no filtro")
+    print(f"esgoto < 90%: {int((~mun.ok_esg).sum())} | sem rede declarada: {int(mun.pct_esg.isna().sum())}")
 
 
 if __name__ == "__main__":

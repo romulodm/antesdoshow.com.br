@@ -1,0 +1,129 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { dec1, fmt, pct } from "@/lib/format";
+import type { Municipality } from "@/lib/municipality";
+import type { Stats } from "@/lib/stats";
+import { useView } from "./ViewContext";
+
+type Tab = "pass" | "almost" | "capitals";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "pass", label: "Passam" },
+  { id: "almost", label: "Por 1 critério" },
+  { id: "capitals", label: "Capitais" },
+];
+
+const byPop = (a: Municipality, b: Municipality) => (b.pop ?? 0) - (a.pop ?? 0);
+
+function capitalsHint(passing: number, total: number): string {
+  if (passing === 0) return `Nenhuma das ${total} capitais passa`;
+  if (passing === 1) return `1 das ${total} capitais passa`;
+  return `${passing} das ${total} capitais passam`;
+}
+
+function Item({ m, rank, onClick }: { m: Municipality; rank: number; onClick: () => void }) {
+  return (
+    <button type="button" className="li" onClick={onClick}>
+      <span className="t num">{m.pass ? `#${rank}` : m.uf}</span>
+      <span>
+        <b>
+          {m.nome} {m.pass && <small>{m.uf}</small>}
+        </b>
+        <small>
+          {m.pass
+            ? `${fmt(m.pop)} hab. · esgoto ${pct(m.esg, 0)} · Ideb ${dec1(m.ideb)}`
+            : `falta: ${m.missing.join(", ")}`}
+        </small>
+      </span>
+      <span className={`ic ${m.pass ? "y" : "n"}`} aria-hidden="true">
+        {m.pass ? "✓" : "✕"}
+      </span>
+    </button>
+  );
+}
+
+function ByState({ stats }: { stats: Stats }) {
+  const rows = [...stats.byUf].sort(
+    (a, b) => b.pass / b.total - a.pass / a.total || b.esgOk / b.total - a.esgOk / a.total,
+  );
+  return (
+    <>
+      <div className="uflegend">
+        <span>
+          <i style={{ background: "var(--yes)" }} />
+          passam
+        </span>
+        <span>
+          <i style={{ background: "color-mix(in srgb, var(--yes) 35%, transparent)" }} />
+          esgoto ≥ 90%
+        </span>
+      </div>
+      {rows.map((u) => (
+        <div className="ufrow" key={u.key}>
+          <b>{u.key}</b>
+          <span className="b">
+            <i style={{ width: `${(u.pass / u.total) * 100}%` }} />
+            <u style={{ width: `${((u.esgOk - u.pass) / u.total) * 100}%` }} />
+          </span>
+          <span className="v num">
+            <b>{u.pass}</b>/{u.total}
+          </span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function CityList({ municipalities, stats }: { municipalities: Municipality[]; stats: Stats }) {
+  const { view, setView, select } = useView();
+  const [tab, setTab] = useState<Tab>("pass");
+
+  const lists = useMemo(
+    () => ({
+      pass: municipalities.filter((m) => m.pass).sort(byPop),
+      almost: municipalities.filter((m) => !m.pass && m.met === 4).sort(byPop),
+      capitals: [...stats.capitals].sort((a, b) => b.met - a.met || byPop(a, b)),
+    }),
+    [municipalities, stats.capitals],
+  );
+
+  const showStates = view === "uf";
+  const items = lists[tab];
+  const hint = showStates
+    ? "Municípios que passam no filtro, por estado"
+    : tab === "pass"
+      ? `${fmt(items.length)} cidades, da maior para a menor`
+      : tab === "almost"
+        ? `${fmt(items.length)} cidades barradas por um critério só`
+        : capitalsHint(stats.capitals.filter((m) => m.pass).length, stats.capitals.length);
+
+  return (
+    <aside className="card listcard" aria-labelledby="h-list">
+      <h2 id="h-list">{showStates ? "Por estado" : "As cidades que passam"}</h2>
+      <p className="hint">{hint}</p>
+      <div className="tabs" role="group" aria-label="Lista">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={!showStates && tab === t.id}
+            onClick={() => {
+              setTab(t.id);
+              setView("mun");
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="list">
+        {showStates ? (
+          <ByState stats={stats} />
+        ) : (
+          items.map((m, i) => <Item key={m.id} m={m} rank={i + 1} onClick={() => select(m.id, true)} />)
+        )}
+      </div>
+    </aside>
+  );
+}

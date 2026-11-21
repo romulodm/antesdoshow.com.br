@@ -16,32 +16,51 @@ O projeto só libera show pago pela prefeitura se a cidade cumprir, ao mesmo tem
 
 - **90 de 5.571** municípios passam (1,5% da população).
 - Nenhum no Norte, nenhum no Nordeste, nenhuma capital. 64 ficam no interior de SP.
-- **Esgoto é o que mais derruba:** 5.098 municípios não chegam a 90%; 2.822 nem declaram rede pública de esgoto.
+- **Esgoto é o que mais derruba:** 5.097 municípios não chegam a 90%; 2.822 nem declaram rede pública de esgoto.
 
-## Estrutura
+## Stack
+
+Next.js 16 (App Router, TypeScript) com export estático, d3 + topojson-client para o mapa. Não há servidor nem banco: `next build` gera HTML/JS/JSON em `out/`, que pode ir para Vercel, Cloudflare Pages, GitHub Pages ou qualquer hospedagem estática.
 
 ```
-site/                 página estática (index.html + dados)
-  index.html
-  mun.json            dados por município, gerado por scripts/build_data.py
-  br_mun.topo.json    malha municipal simplificada, gerada por scripts/build_map.sh
+app/
+  layout.tsx            fontes e metadados globais
+  page.tsx              monta a página; lê data/mun.json no build
+  globals.css
+components/
+  Header, Scoreboard, CriteriaPanel, Editorial, Methodology   server components
+  ViewContext.tsx       estado compartilhado (Municípios/Estados, cidade selecionada)
+  Explorer.tsx          recebe os dados uma vez e alimenta mapa + lista
+  CityList.tsx          lista: passam, por 1 critério, capitais, por estado
+  map/MapPanel.tsx      mapa d3 (camadas, zoom, destaque)
+  map/Legend.tsx, map/Tooltip.tsx, map/CitySearch.tsx
+lib/
+  municipality.ts       decodifica data/mun.json e aplica os critérios
+  stats.ts              agregados (contagens, por UF, por região, capitais)
+  colors.ts, constants.ts, format.ts, data.ts
 data/
-  municipios.csv      tabela completa, um município por linha
-  raw/                fontes brutas (não versionado)
+  mun.json              dados por município (gerado)
+  municipios.csv        tabela completa (gerada)
+  raw/                  fontes brutas (não versionado)
+public/data/
+  br_mun.topo.json      malha municipal simplificada (gerada)
 scripts/
-  build_data.py       cruza as fontes e gera mun.json e municipios.csv
-  build_map.sh        baixa e simplifica a malha municipal
+  build_data.py         cruza as fontes e gera data/mun.json e data/municipios.csv
+  build_map.sh          baixa e simplifica a malha municipal
 ```
 
-## Rodar localmente
+## Rodar
 
-A página carrega os JSON via `fetch`, então precisa de um servidor:
+Requer Node 20.9+.
 
 ```bash
-cd site
-python -m http.server 8000
-# abrir http://localhost:8000
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # gera out/
+npm start          # serve out/ localmente
 ```
+
+Para publicar num sub-caminho (ex.: GitHub Pages em `/pl-5870-filtro`), defina `NEXT_PUBLIC_BASE_PATH=/pl-5870-filtro` antes do build.
 
 ## Regerar os dados
 
@@ -55,9 +74,11 @@ git clone --depth 1 https://github.com/henriquesakita/observatorio-educacao
 curl -L -o dados_fcu.json https://raw.githubusercontent.com/marioumbelino/indicators_fcus_ibge/main/data/dados_fcu.json
 cd ../..
 pip install pandas
-python scripts/build_data.py
-bash scripts/build_map.sh   # só se quiser refazer o mapa
+npm run data       # python scripts/build_data.py
+npm run map        # só se quiser refazer o mapa (usa npx mapshaper)
 ```
+
+Os critérios são testados sobre os valores arredondados a uma casa decimal, os mesmos que o site exibe, para que script e página sempre concordem.
 
 ## Limites e pendências
 

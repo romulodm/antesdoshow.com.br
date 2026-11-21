@@ -1,5 +1,19 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# raw data sources (sinisa_snis.sqlite alone is ~1.2 GB)
 data/raw/
+
+# python
 __pycache__/
 *.pyc
+
+# misc
 .DS_Store
-node_modules/
+.env*.local
