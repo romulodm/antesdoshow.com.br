@@ -11,14 +11,14 @@ const paragraph = "mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-body [&_stro
 
 function Punch({ children }: { children: ReactNode }) {
   return (
-    <p className="my-[26px] border-l-[3px] border-no pl-[18px] font-display text-[clamp(22px,2.6vw,30px)] leading-[1.25] text-ink">
+    <p className="my-[26px] border-l-[3px] border-alert pl-[18px] font-display text-[clamp(22px,2.6vw,30px)] leading-[1.25] text-ink">
       {children}
     </p>
   );
 }
 
 /** Big number with a caption, in the right-hand column. */
-function Fact({ value, tone, children }: { value?: ReactNode; tone?: "yes" | "no"; children: ReactNode }) {
+function Fact({ value, tone, children }: { value?: ReactNode; tone?: "yes" | "alert"; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-line bg-panel px-4 py-3.5">
       {value != null && (
@@ -26,7 +26,7 @@ function Fact({ value, tone, children }: { value?: ReactNode; tone?: "yes" | "no
           className={cn(
             "block text-[34px] leading-[1.05] font-bold tracking-[-0.02em] tabular-nums",
             tone === "yes" && "text-yes",
-            tone === "no" && "text-no",
+            tone === "alert" && "text-alert",
           )}
         >
           {value}
@@ -86,7 +86,7 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
       className="mx-auto mt-11 grid max-w-[1180px] grid-cols-1 items-start gap-10 px-[18px] xl:grid-cols-[minmax(0,1fr)_380px]"
     >
       <div>
-        <Kicker tone="no">O buraco é embaixo</Kicker>
+        <Kicker tone="alert">O buraco é embaixo</Kicker>
         <h2 className="mb-[18px] font-display text-[clamp(28px,3.6vw,44px)] leading-[1.08] font-semibold tracking-[-0.02em] text-balance">
           O problema do Brasil não é o show. É o esgoto.
         </h2>
@@ -108,10 +108,10 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           Sem coleta, o esgoto vai para fossa, vala ou direto para o rio. É dali que muita cidade capta a água que vai
           para a torneira.
         </p>
-        <Punch>Não existe cobrar civilidade de quem bebe água no mesmo lugar onde joga merda.</Punch>
+        <Punch>Difícil falar em civilidade quando a água da torneira sai do mesmo rio que recebe o esgoto.</Punch>
         <p className={paragraph}>
-          Nosso país discute pauta identitária com gente vivendo no mínimo do que comer. Somos um país subdesenvolvido,
-          com discussões de país desenvolvido.
+          Enquanto isso, boa parte do debate político gira em torno de pautas de costumes, que rendem engajamento e não
+          mudam a rotina de quem ainda vive sem esgoto. O básico quase nunca entra na pauta.
         </p>
         <Punch>Primeiro água tratada. Depois a gente fala sobre banheiro trans.</Punch>
 
@@ -136,10 +136,10 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
       </div>
 
       <div className="grid content-start gap-3 xl:sticky xl:top-4">
-        <Fact value={fmt(stats.esgNoData)} tone="no">
+        <Fact value={fmt(stats.esgNoData)} tone="alert">
           municípios não informam população atendida por rede de esgoto no SINISA 2024, no SINISA 2023 nem no SNIS 2022
         </Fact>
-        <Fact value={fmt(stats.esgBelow50)} tone="no">
+        <Fact value={fmt(stats.esgBelow50)} tone="alert">
           municípios coletam esgoto de menos da metade da população (contando os sem dado)
         </Fact>
         <Fact value={pct(popShare)} tone="yes">

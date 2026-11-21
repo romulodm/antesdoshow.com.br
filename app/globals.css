@@ -26,7 +26,9 @@
   --color-no: #867e7a;
   --color-nodata: #2e2e33;
   /* world comparison (blue, so it doesn't mix with the Brazilian map) */
-  --color-world: #6da7ec;
+  --color-world: #539dff;
+  /* alarming figures in the editorial text */
+  --color-alert: #f2614c;
   /* marks a scenario that differs from the bill */
   --color-custom: #f5c542;
 

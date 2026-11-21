@@ -92,14 +92,15 @@ export function fillFor(mode: MapMode, m: Municipality, c: Criteria): string {
 /* ---------- world map ---------- */
 
 /**
- * Five classes of a 0-100 score (0-20, 20-40, ... 80-100), dark to light blue: blue keeps the
- * world map apart from the green/graphite of the Brazilian map. Validated as an ordinal ramp on
- * the card surface (#141416): single hue, visible steps, darkest step above 2:1 contrast.
+ * Five classes of a 0-100 score (0-20, 20-40, ... 80-100): the stronger the blue, the better,
+ * from a greyish blue to a vivid one. Blue keeps the world map apart from the green/graphite of
+ * the Brazilian map. Validated as an ordinal ramp on the card surface (#141416): single hue,
+ * lightness rising step by step, weakest step above 2:1 contrast.
  */
-export const WORLD_RAMP = ["#184f95", "#256abf", "#3987e5", "#6da7ec", "#b7d3f6"] as const;
+export const WORLD_RAMP = ["#464e58", "#4d6180", "#5075ac", "#5089dc", "#539dff"] as const;
 
-/** Accent for the world section (text and highlights), the 4th step of the ramp. */
-export const WORLD_ACCENT = WORLD_RAMP[3];
+/** Accent for the world section (text and highlights): the strongest step. */
+export const WORLD_ACCENT = WORLD_RAMP[4];
 
 /** Countries without data: neutral grey, drawn with a hatch so it never reads as a low value. */
 export const WORLD_NO_DATA = "#2a2a2f";
