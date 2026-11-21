@@ -6,18 +6,18 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 
 | Critério | Meta do PL | Fonte usada |
 |---|---|---|
-| Coleta de esgoto | ≥ 90% da população | SINISA, ano-base 2024 (GTE0023 / DFE0001) |
-| Água potável | ≥ 90% da população | SINISA, ano-base 2024 (GTA0019 / DFE0001) |
+| Coleta de esgoto | ≥ 90% da população | SINISA 2024 (GTE0023 / DFE0001); lacunas com SINISA 2023 e SNIS 2022 |
+| Água potável | ≥ 90% da população | SINISA 2024 (GTA0019 / DFE0001); lacunas com SINISA 2023 e SNIS 2022 |
 | Atenção Primária | ≥ 80% de cobertura | e-Gestor APS, competência 08/2026 |
 | Ideb anos iniciais | ≥ 7,0 | INEP, Ideb 2025, rede pública |
-| Favelas | < 5% da população | IBGE, Censo 2022 (Favelas e Comunidades Urbanas) |
+| Favelas | < 5% da população | IBGE, Censo 2022, SIDRA tabela 9884 (`data/fcu_pop_2022.json`) |
 
 ## O que o site faz
 
-- **Placar e mapa** dos 5.571 municípios pelos critérios do PL: só **90** passam (1,5% da população). Nenhum no Norte, nenhum no Nordeste, nenhuma capital.
+- **Placar e mapa** dos 5.571 municípios pelos critérios do PL: só **94** passam (1,5% da população). Nenhum no Norte, nenhum no Nordeste, nenhuma capital.
 - **Mapa navegável:** passar o mouse contorna o estado em branco; clicar abre o estado (os outros escurecem), mostra as maiores cidades no mapa e o painel do estado à direita, com as 3 maiores cidades. Dentro do estado, cada município tem hover e clique, que abre o painel da cidade. `Esc` volta um nível.
 - **Critérios ajustáveis:** o botão "Mudar critérios", no topo, abre um modal em que cada meta tem um controle deslizante e pode ser desligada; o link "Voltar aos critérios do PL 5870/2026" restaura as metas do projeto. Placar, mapa, distribuição e listas se recalculam no navegador. O cenário vai para a URL (`?esg=60&off=ideb,fav`), então o link compartilha a simulação.
-- **Texto e propostas:** o esgoto é o que mais derruba (5.097 cidades abaixo de 90%; 2.822 sem rede declarada). A seção "Responsabilidade gerencial" compara a lógica de proibição do PL com os mecanismos que premiam resultado (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs) e lista propostas.
+- **Texto e propostas:** o esgoto é o que mais derruba (5.058 cidades abaixo de 90%; 2.567 sem dado de rede de esgoto em nenhuma edição recente). A seção "Responsabilidade gerencial" compara a lógica de proibição do PL com os mecanismos que premiam resultado (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs) e lista propostas.
 
 ## Stack
 
@@ -83,7 +83,7 @@ git clone --depth 1 https://github.com/henriquesakita/observatorio-educacao
 curl -L -o dados_fcu.json https://raw.githubusercontent.com/marioumbelino/indicators_fcus_ibge/main/data/dados_fcu.json
 cd ../..
 pip install pandas
-npm run data       # python scripts/build_data.py
+npm run data       # python scripts/build_data.py (usa também data/fcu_pop_2022.json, já versionado)
 npm run map        # baixa a malha do IBGE e gera public/data/br_mun.topo.json
 ```
 
@@ -91,9 +91,9 @@ Os valores são arredondados a uma casa decimal antes de testar os critérios, p
 
 ## Limites e pendências
 
-- **Favelas:** 657 municípios têm favela mapeada, mas o percentual por município não foi baixado. Pelos critérios do PL, ele foi conferido nos 6 que passam nos outros quatro: Foz do Iguaçu (8,0%, barrada) e Cascavel (2,1%); Rio Verde, Apucarana, Cambé e Pato Branco foram tratados como abaixo de 5% sem confirmação (ajustar `FAVELA_CONFERIDA` em `scripts/build_data.py`). Em cenários personalizados, cidades com favela não conferida contam como aprovadas e aparecem como "a conferir". Baixar a tabela 9883 do SIDRA resolve isso de vez.
-- **Esgoto:** município sem rede pública declarada ao SINISA conta como 0%.
-- **Edição dos dados:** com o Ideb 2023 no lugar do 2025, sobram cerca de 62 cidades.
+- **Favelas:** percentual oficial de todos os municípios, pela tabela 9884 do SIDRA (população em favelas e comunidades urbanas ÷ população do Censo 2022). 313 municípios passam de 5%.
+- **Saneamento:** usa o SINISA 2024; quem não informou usa o SINISA 2023 e depois o SNIS 2022 (a coluna `esg_ano`/`agua_ano` do CSV diz qual). Município sem dado em nenhuma edição conta como 0%: pode ter rede e não ter informado, mas não comprova a meta.
+- **Edição dos dados:** com o Ideb 2023 no lugar do 2025, sobram 64 cidades.
 - **Propostas:** a seção de propostas é opinião deste site, apoiada nos dados e nas fontes citadas.
 
 ## Fontes

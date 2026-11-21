@@ -9,6 +9,7 @@ const SOURCES = [
   { label: "SINISA, Ministério das Cidades", href: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa" },
   { label: "Relatórios públicos da APS (e-Gestor)", href: "https://relatorioaps.saude.gov.br/" },
   { label: "INEP, resultados do Ideb", href: "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados" },
+  { label: "IBGE/SIDRA, tabela 9884 (favelas por município)", href: "https://sidra.ibge.gov.br/tabela/9884" },
   { label: "IBGE, Favelas e Comunidades Urbanas", href: "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/tipologias-do-territorio/15788" },
   { label: "IBGE, API de malhas territoriais", href: "https://servicodados.ibge.gov.br/api/docs/malhas?versao=4" },
 ];
@@ -25,11 +26,12 @@ export function Methodology({ stats }: { stats: Stats }) {
         <ul>
           <li>
             <b>Esgoto:</b> população total atendida com rede de esgotamento sanitário ÷ população total (SINISA, ano-base
-            2024; códigos GTE0023 / DFE0001). Municípios sem rede pública declarada contam como 0%.
+            2024; GTE0023 / DFE0001). Quem não informou em 2024 usa o SINISA 2023 e, depois, o SNIS 2022. Os{" "}
+            {fmt(stats.esgNoData)} municípios sem dado em nenhuma dessas edições contam como 0%.
           </li>
           <li>
             <b>Água:</b> população total atendida com abastecimento de água ÷ população total (SINISA 2024; GTA0019 /
-            DFE0001). Lacunas preenchidas com o recorte de prestadores regionais e, depois, com 2023.
+            DFE0001), com a mesma regra de lacunas: SINISA 2023 e SNIS 2022.
           </li>
         </ul>
       </div>
@@ -45,10 +47,9 @@ export function Methodology({ stats }: { stats: Stats }) {
             tem nota divulgada, vale a rede municipal.
           </li>
           <li>
-            <b>Favelas:</b> Censo 2022, Favelas e Comunidades Urbanas. {fmt(stats.withFavelas)} municípios têm ao menos
-            uma favela mapeada. O percentual foi conferido nos que passam nos outros quatro critérios: Foz do Iguaçu tem
-            8,0% (barrada) e Cascavel 2,1%. Rio Verde, Apucarana, Cambé e Pato Branco têm de 1 a 3 favelas pequenas e
-            foram tratadas como abaixo de 5%.
+            <b>Favelas:</b> população residente em Favelas e Comunidades Urbanas (IBGE, Censo 2022, SIDRA tabela 9884) ÷
+            população do Censo 2022. {fmt(stats.withFavelas)} municípios têm favela mapeada; {fmt(stats.failFav)} passam de
+            5% da população.
           </li>
         </ul>
       </div>
@@ -56,12 +57,12 @@ export function Methodology({ stats }: { stats: Stats }) {
         <h3>Limites</h3>
         <p>
           O texto do PL ainda pode definir fonte e ano de cada indicador. Com outra edição dos dados, o número muda:
-          usando o Ideb 2023 no lugar do 2025, sobram cerca de 60 cidades. O retrato não muda: quase ninguém passa, e o
-          esgoto é o que mais derruba.
+          usando o Ideb 2023 no lugar do 2025, sobram 64 cidades. O retrato não muda: quase ninguém passa, e o esgoto é o
+          que mais derruba.
         </p>
         <p>
-          Nos cenários personalizados, cidades com favela mapeada cujo percentual não foi conferido contam como
-          aprovadas nesse critério e aparecem marcadas como &quot;a conferir&quot;.
+          Sem resposta ao sistema nacional de saneamento não quer dizer, necessariamente, que não exista rede: o
+          município pode não ter informado. Mas sem o dado ele também não comprova a meta.
         </p>
         <p>O mapa usa a malha municipal vigente do IBGE (API de malhas, qualidade mínima), com os 5.571 municípios.</p>
         <h3>Fontes</h3>

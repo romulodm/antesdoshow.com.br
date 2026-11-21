@@ -36,8 +36,9 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         </p>
         <p>
           O que mais derruba é o esgoto: <strong>{fmt(stats.failEsg)} municípios</strong> não coletam o esgoto de 90%
-          da população. Em {fmt(stats.esgBelow50)} deles, menos da metade tem coleta. E {fmt(stats.esgNoData)} nem
-          declaram ter rede pública de esgoto. Outras <strong>{fmt(stats.onlySewage)} cidades</strong> cumprem todo o
+          da população. Em {fmt(stats.esgBelow50)} deles, menos da metade tem coleta. E {fmt(stats.esgNoData)} não
+          informam nenhuma população atendida por rede de esgoto nas três últimas edições do sistema nacional de
+          saneamento. Outras <strong>{fmt(stats.onlySewage)} cidades</strong> cumprem todo o
           resto e só caem no esgoto.
         </p>
         <p>
@@ -59,8 +60,8 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           </a>{" "}
           em 20 de novembro, com mais de 118 mil visualizações: 72 cidades passariam no filtro e 5.149 não chegariam a
           90% de esgoto. Aqui o resultado é {fmt(stats.pass)} e {fmt(stats.failEsg)}, porque usamos a edição mais
-          recente de cada base (SINISA 2024, Ideb 2025, e-Gestor de agosto de 2026). Com o Ideb 2023, o número cai para
-          perto de 60. Em qualquer versão, menos de 2% das cidades passam, e São Paulo, Rio e Brasília ficam de fora.
+          recente de cada base (saneamento de 2024, Ideb 2025, Atenção Primária de agosto de 2026). Com o Ideb 2023, o
+          número cai para 64. Em qualquer versão, menos de 2% das cidades passam, e São Paulo, Rio e Brasília ficam de fora.
         </p>
         <p>
           As respostas foram na mesma direção. Uma das mais curtidas apoiou o projeto independente da visão política de
@@ -76,11 +77,11 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
       <div className="facts">
         <div className="fact">
           <b className="r num">{fmt(stats.esgNoData)}</b>
-          <span>municípios nem declaram ter rede pública de esgoto ao SINISA</span>
+          <span>municípios não informam população atendida por rede de esgoto no SINISA 2024, no SINISA 2023 nem no SNIS 2022</span>
         </div>
         <div className="fact">
           <b className="r num">{fmt(stats.esgBelow50)}</b>
-          <span>municípios coletam esgoto de menos da metade da população (contando os sem rede)</span>
+          <span>municípios coletam esgoto de menos da metade da população (contando os sem dado)</span>
         </div>
         <div className="fact">
           <b className="g num">{pct(popShare)}</b>

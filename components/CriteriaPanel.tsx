@@ -57,10 +57,10 @@ export function CriteriaPanel() {
         <div className={`crit-item${criteria.fav.on ? "" : " off"}`}>
           <div className="crit-top ro">
             <span>Favelas</span>
-            <b className="num">até {fmt(stats.withFavelas)}</b>
+            <b className="num">{fmt(stats.failFav)}</b>
           </div>
           <div className="crit-bar" aria-hidden="true">
-            <i style={{ width: `${(stats.withFavelas / stats.total) * 100}%` }} />
+            <i style={{ width: `${(stats.failFav / stats.total) * 100}%` }} />
           </div>
           <small>{criteria.fav.on ? "meta: menos de 5% da população" : "critério desligado"}</small>
         </div>

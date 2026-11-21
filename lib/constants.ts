@@ -40,7 +40,7 @@ export const CAPITALS = [
   4314902, 4106902, 3106200, 2304400, 2611606, 2507507, 2800308, 2408102, 3205309,
 ];
 
-export const DATA_EDITIONS = "SINISA 2024 · e-Gestor APS 08/2026 · INEP Ideb 2025 · IBGE Censo 2022";
+export const DATA_EDITIONS = "SINISA 2024 (ou último dado) · e-Gestor APS 08/2026 · INEP Ideb 2025 · IBGE Censo 2022";
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

@@ -15,6 +15,11 @@ Fontes (baixar para data/raw/, que não é versionado):
   observatorio-educacao/     git clone https://github.com/henriquesakita/observatorio-educacao
   dados_fcu.json             https://github.com/marioumbelino/indicators_fcus_ibge (lista nacional de favelas do Censo 2022)
 
+Versionado em data/ (pequeno):
+  fcu_pop_2022.json          população residente em favelas e comunidades urbanas por município,
+                             IBGE/SIDRA tabela 9884 (Censo 2022, totais), baixada de
+                             https://apisidra.ibge.gov.br/values/t/9884/n6/all/v/9612/p/2022/c86/95251/c2/6794/c58/95253/h/n
+
 Uso:
   python scripts/build_data.py
 """
@@ -30,32 +35,49 @@ POP = RAW / "e-gestor-aps" / "dados" / "ibge_municipios.csv.gz"
 IDEB = RAW / "observatorio-educacao" / "data" / "processed" / "ideb_municipios.csv.gz"
 FCU = RAW / "dados_fcu.json"
 
-# Percentual da população em favelas conferido manualmente (Censo 2022) para os
-# municípios que passam nos outros quatro critérios e têm favela mapeada.
-FAVELA_CONFERIDA = {
-    4108304: 22741 / 285415 * 100,  # Foz do Iguaçu: 22.741 moradores em 33 favelas (H2FOZ/IBGE) -> barrada
-    4104808: 2.06,                  # Cascavel: ~7.154 moradores em 11 favelas (catve/IBGE)
-}
-# 1 a 3 favelas pequenas; tratadas como < 5%. Conferir no SIDRA 9883.
-FAVELA_ESTIMADA_ABAIXO_5 = {5218805, 4101408, 4103701, 4118501}  # Rio Verde, Apucarana, Cambé, Pato Branco
+FCU_POP = ROOT / "data" / "fcu_pop_2022.json"
 
 
 def saneamento(con):
-    """% da população atendida com água e com esgoto, ano-base 2024 (SINISA)."""
+    """
+    % da população atendida com água e com esgoto, pelo dado mais recente de cada município:
+      1. SINISA 2024, base municipal (GTA0019 / GTE0023 ÷ DFE0001)
+      2. SINISA 2024, prestadores locais/regionais
+      3. SINISA 2023, base municipal (urbana + rural: GTx0001 + GTx0002 ÷ DFE0001)
+      4. SNIS 2022 (AG001 / ES001 ÷ POP_TOT)
+    Devolve também o ano da fonte usada em cada município.
+    """
     def get(ano, escopo, modulo, codigo, agg="max"):
         q = f"""select cod_ibge, valor_num v from fato_valor_municipio
                 where ano={ano} and escopo='{escopo}' and modulo='{modulo}' and codigo_variavel='{codigo}'"""
         return pd.read_sql(q, con).groupby("cod_ibge").v.agg(agg)
 
-    def pct(ano, escopo, modulo, num, agg="max"):
-        return get(ano, escopo, modulo, num, agg) / get(ano, escopo, modulo, "DFE0001") * 100
+    def legacy(codigo, ano):
+        q = f"""select cod_ibge, max(valor_num) v from fato_valor_municipio
+                where ano={ano} and codigo_variavel='{codigo}' group by cod_ibge"""
+        return pd.read_sql(q, con).set_index("cod_ibge").v
 
     out = {}
-    for modulo, num in [("agua", "GTA0019"), ("esgoto", "GTE0023")]:
-        s = pct(2024, "BM", modulo, num)                         # base municipal 2024
-        s = s.combine_first(pct(2024, "LR", modulo, num, "sum"))  # prestadores locais/regionais 2024
-        s = s.combine_first(pct(2023, "BM", modulo, num))         # fallback 2023
-        out[modulo] = s
+    for modulo, total, urb, rur, snis in [
+        ("agua", "GTA0019", "GTA0001", "GTA0002", "AG001"),
+        ("esgoto", "GTE0023", "GTE0001", "GTE0002", "ES001"),
+    ]:
+        steps = [
+            ("2024", get(2024, "BM", modulo, total) / get(2024, "BM", modulo, "DFE0001") * 100),
+            ("2024", get(2024, "LR", modulo, total, "sum") / get(2024, "LR", modulo, "DFE0001") * 100),
+            ("2023", get(2023, "BM", modulo, urb).add(get(2023, "BM", modulo, rur), fill_value=0)
+                     / get(2023, "BM", modulo, "DFE0001") * 100),
+            ("2022", legacy(snis, 2022) / legacy("POP_TOT", 2022) * 100),
+        ]
+        val = pd.Series(dtype=float)
+        year = pd.Series(dtype=object)
+        for ano, s in steps:
+            s = s.dropna()
+            new = s.index.difference(val.index)
+            val = pd.concat([val, s.loc[new]])
+            year = pd.concat([year, pd.Series(ano, index=new)])
+        out[modulo] = val
+        out[modulo + "_ano"] = year
     return pd.DataFrame(out)
 
 
@@ -65,7 +87,9 @@ def main():
 
     san = saneamento(con)
     mun["pct_agua"] = san["agua"]
-    mun["pct_esg"] = san["esgoto"]  # sem dado = sem rede pública declarada -> conta como não atendendo
+    mun["pct_esg"] = san["esgoto"]  # sem dado em nenhuma edição -> conta como não atendendo
+    mun["agua_ano"] = san["agua_ano"]
+    mun["esg_ano"] = san["esgoto_ano"]
 
     ideb = pd.read_csv(IDEB)
     ai = ideb[(ideb.etapa == "Anos Iniciais") & (ideb.ano == 2025)].pivot_table(
@@ -86,21 +110,15 @@ def main():
     n_fcu = collections.Counter(int(f["id-municipio"]) for f in fcu)
     mun["n_fcu"] = mun.index.map(lambda k: n_fcu.get(k, 0))
 
-    def fav(k):
-        if k in FAVELA_CONFERIDA:
-            return FAVELA_CONFERIDA[k]
-        if n_fcu.get(k, 0) == 0:
-            return 0.0
-        if k in FAVELA_ESTIMADA_ABAIXO_5:
-            return -2.0  # < 5% (estimado)
-        return -1.0      # tem favela, % não verificado
-    mun["fav"] = mun.index.map(fav)
+    # % of population living in favelas: IBGE SIDRA 9884 ÷ Censo 2022 population (0 where IBGE mapped none).
+    fcu_pop = {int(k): v for k, v in json.load(open(FCU_POP, encoding="utf-8")).items()}
+    mun["fav"] = (mun.index.map(lambda k: fcu_pop.get(k, 0)) / mun["pop"] * 100).fillna(0)
 
     mun["ok_esg"] = mun.pct_esg >= 90
     mun["ok_agua"] = mun.pct_agua >= 90
     mun["ok_aps"] = mun.aps >= 80
     mun["ok_ideb"] = mun.ideb >= 7
-    mun["ok_fav"] = mun.fav.isin([0.0, -2.0]) | ((mun.fav > 0) & (mun.fav < 5))
+    mun["ok_fav"] = mun.fav < 5
     mun["pass"] = mun[["ok_esg", "ok_agua", "ok_aps", "ok_ideb", "ok_fav"]].all(axis=1)
 
     # tabela completa

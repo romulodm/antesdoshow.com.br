@@ -17,6 +17,8 @@ export type Stats = {
   esgNoData: number;
   esgBelow50: number;
   withFavelas: number;
+  /** Municipalities with 5% or more of the population in favelas (Censo 2022). */
+  failFav: number;
   /** Municipalities failing only because of sewage. */
   onlySewage: number;
   /** Number of municipalities by criteria met (index = criteria met, last = all). */
@@ -62,6 +64,7 @@ export function computeStats(ms: Municipality[]): Stats {
     esgNoData: count((m) => m.esg == null),
     esgBelow50: count((m) => (m.esg ?? 0) < 50),
     withFavelas: count((m) => m.nfcu > 0),
+    failFav: count((m) => !m.okFav),
     onlySewage: count((m) => m.missing.length === 1 && m.missing[0] === "esgoto"),
     distribution,
     byUf: group(ms, (m) => m.uf),

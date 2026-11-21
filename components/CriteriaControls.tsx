@@ -87,11 +87,10 @@ export function CriteriaControls() {
         <div className="crit-top">
           <Toggle on={criteria.fav.on} label="favelas" onChange={(on) => setCriteria((s) => ({ ...s, fav: { on } }))} />
           <span>Favelas</span>
-          <b className="num">até {fmt(stats.withFavelas)}</b>
+          <b className="num">{fmt(stats.failFav)} barradas</b>
         </div>
         <small>
-          máximo de 5% da população, fixo. {fmt(stats.withFavelas)} cidades têm favela mapeada; o % só foi conferido
-          onde decide o resultado.
+          máximo de 5% da população, fixo · {fmt(stats.withFavelas)} cidades têm favela mapeada pelo IBGE (Censo 2022)
         </small>
       </div>
     </div>
