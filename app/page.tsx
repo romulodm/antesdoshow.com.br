@@ -5,13 +5,14 @@ import { Editorial } from "@/components/Editorial";
 import { Explorer } from "@/components/Explorer";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { Incentives } from "@/components/Incentives";
+import { Manifesto } from "@/components/Manifesto";
 import { Methodology } from "@/components/Methodology";
 import { ScenarioProvider } from "@/components/ScenarioContext";
 import { Scoreboard } from "@/components/Scoreboard";
 import { ViewProvider } from "@/components/ViewContext";
 import { WorldSection } from "@/components/world/WorldSection";
 import { munData, plMunicipalities, plStats, worldCountries } from "@/lib/data";
+import { rankOf } from "@/lib/world";
 import { fmt } from "@/lib/format";
 
 const description = `Só ${fmt(plStats.pass)} de ${fmt(plStats.total)} cidades passariam nos critérios do PL 5870/2026 para pagar show com dinheiro público. O esgoto é o que mais derruba: ${fmt(plStats.failEsg)} não coletam 90%. Teste outras metas e veja o que já premia boa gestão no Brasil.`;
@@ -38,7 +39,11 @@ export default function Page() {
         </main>
         <Editorial stats={plStats} municipalities={plMunicipalities} />
         <WorldSection countries={worldCountries} />
-        <Incentives stats={plStats} municipalities={plMunicipalities} />
+        <Manifesto
+          stats={plStats}
+          municipalities={plMunicipalities}
+          sewageRank={rankOf(worldCountries, "BRA", "esg")!}
+        />
         <Methodology stats={plStats} />
         <Footer />
         <CriteriaModal />

@@ -127,7 +127,7 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         <p className={paragraph}>
           Quem defende o projeto vê nele um jeito de inverter prioridades: dinheiro de festa só depois do básico. Quem
           critica lembra que esgoto e escola dependem de anos de investimento, muitas vezes estadual ou federal, e que
-          proibir o show não põe um real a mais no cano. A seção sobre incentivos, mais abaixo, parte desse ponto.
+          proibir o show não põe um real a mais no cano. O manifesto, mais abaixo, parte desse ponto.
         </p>
         <p className={paragraph}>
           O PL 5870/2026 foi apresentado em 17 de novembro e ainda não começou a tramitar. Não é lei. Use os controles

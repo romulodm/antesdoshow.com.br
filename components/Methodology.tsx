@@ -124,7 +124,7 @@ export function Methodology({ stats }: { stats: Stats }) {
               Os indicadores internacionais têm definições e anos próprios e não se comparam aos municipais. A educação,
               por exemplo, é de 2020.
             </li>
-            <li>As propostas da seção de incentivos são opinião deste site, apoiada nos dados e fontes citados.</li>
+            <li>As propostas do manifesto são opinião deste site, apoiada nos dados e fontes citados.</li>
           </ul>
         </Block>
       </div>

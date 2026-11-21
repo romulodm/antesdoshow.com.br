@@ -40,8 +40,8 @@ export function Header() {
         <a className={pillClass()} href="#mundo">
           Mundo
         </a>
-        <a className={pillClass()} href="#gestao">
-          Gestão
+        <a className={pillClass()} href="#manifesto">
+          Manifesto
         </a>
         <a className={pillClass()} href="#metodologia">
           Metodologia

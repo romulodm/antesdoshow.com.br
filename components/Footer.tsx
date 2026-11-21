@@ -4,7 +4,7 @@ const SECTIONS = [
   { label: "Mapa", href: "#mapa" },
   { label: "O argumento", href: "#argumento" },
   { label: "O Brasil no mundo", href: "#mundo" },
-  { label: "Gestão e incentivos", href: "#gestao" },
+  { label: "Manifesto", href: "#manifesto" },
   { label: "Metodologia", href: "#metodologia" },
 ];
 

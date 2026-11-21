@@ -22,12 +22,18 @@ export function Hint({ className, children }: { className?: string; children: Re
 }
 
 /** Small uppercase line above a section title. */
-export function Kicker({ tone, children }: { tone: "yes" | "no" | "alert" | "world"; children: ReactNode }) {
+export function Kicker({
+  tone,
+  children,
+}: {
+  tone: "yes" | "no" | "alert" | "world" | "manifest";
+  children: ReactNode;
+}) {
   return (
     <div
       className={cn(
         "mb-2.5 text-xs font-semibold tracking-[0.08em] uppercase",
-        { yes: "text-yes", no: "text-no", alert: "text-alert", world: "text-world" }[tone],
+        { yes: "text-yes", no: "text-no", alert: "text-alert", world: "text-world", manifest: "text-manifest" }[tone],
       )}
     >
       {children}

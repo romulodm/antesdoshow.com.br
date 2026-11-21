@@ -17,7 +17,7 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 - **Placar e mapa** dos 5.571 municípios pelos critérios do PL: só **94** passam (1,5% da população). Nenhum no Norte, nenhum no Nordeste, nenhuma capital.
 - **Mapa navegável:** passar o mouse contorna o estado em branco; clicar abre o estado (os outros escurecem), mostra as maiores cidades no mapa e o painel do estado à direita, com as 3 maiores cidades. Dentro do estado, cada município tem hover e clique, que abre o painel da cidade. `Esc` volta um nível.
 - **Critérios ajustáveis:** o botão "Mudar critérios", no topo, abre um modal em que cada meta tem um controle deslizante e pode ser desligada; o link "Voltar aos critérios do PL 5870/2026" restaura as metas do projeto. Placar, mapa, distribuição e listas se recalculam no navegador. O cenário vai para a URL (`?esg=60&off=ideb,fav`), então o link compartilha a simulação.
-- **Texto e propostas:** o esgoto é o que mais derruba (5.058 cidades abaixo de 90%; 2.567 sem dado de rede de esgoto em nenhuma edição recente). A seção "Responsabilidade gerencial" compara a lógica de proibição do PL com os mecanismos que premiam resultado (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs) e lista propostas.
+- **Texto e propostas:** o esgoto é o que mais derruba (5.058 cidades abaixo de 90%; 2.567 sem dado de rede de esgoto em nenhuma edição recente). O manifesto propõe uma política orientada a metas e a investimento em infraestrutura (oito compromissos) e mostra, como prova, os mecanismos que já premiam resultado no Brasil (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs).
 
 ## O Brasil no mundo
 
@@ -62,7 +62,8 @@ components/
   map/                  MapPanel (canvas e interação), MapLabels, Legend, Tooltip, CitySearch
   world/                seção "O Brasil no mundo": mapa-múndi (SVG), posição do Brasil e comparação
   Editorial.tsx         texto principal (números do PL, calculados no build)
-  Incentives.tsx        ferramentas de incentivo e propostas
+  Manifesto.tsx         manifesto: compromissos e chamada final (usa Incentives.tsx)
+  Incentives.tsx        mecanismos que já premiam resultado no Brasil
   Methodology.tsx, Footer.tsx, StateFlag.tsx, ViewToggle.tsx
 lib/
   criteria.ts           metas do PL, faixas dos controles, ida e volta da URL

@@ -75,12 +75,7 @@ export function Scoreboard() {
     <section
       aria-label="Placar"
       aria-live="polite"
-      className={cn(
-        "relative m-3 overflow-hidden rounded-[14px] border border-line bg-panel px-[18px] pt-2 pb-3 sm:mx-[18px]",
-        // colored stripe along the bottom edge; yellow when the scenario is not the bill's
-        "after:absolute after:inset-x-0 after:bottom-0 after:h-[3px]",
-        isPL ? "after:bg-yes" : "after:bg-custom",
-      )}
+      className="m-3 rounded-[14px] border border-line bg-panel px-[18px] pt-2 pb-3 sm:mx-[18px]"
     >
       {/* Mobile: title / both sides / bar. From 720px: title over the bar, sides left and right. */}
       <div className="grid grid-cols-2 items-center gap-x-[18px] gap-y-1 sm:grid-cols-[auto_1fr_auto]">

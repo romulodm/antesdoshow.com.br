@@ -2,16 +2,13 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { worldShade, type Domain } from "@/lib/colors";
 import {
   displayValue,
   INDICATOR_KEYS,
   INDICATORS,
   MIN_FOR_AVERAGE,
-  PEERS,
   rankOf,
   scoreDomain,
-  scoreOf,
   WORLD_MODES,
   type CountryData,
   type WorldMode,
@@ -19,6 +16,7 @@ import {
 import { cardClass, CardTitle, Hint, ToggleGroup } from "../ui";
 import { CountryFlag } from "./CountryFlag";
 import { WorldMap, type HoverInfo } from "./WorldMap";
+import { WorldRanking } from "./WorldRanking";
 
 function describeMode(mode: WorldMode): string {
   if (mode === "media") {
@@ -57,44 +55,6 @@ function BrazilSummary({
       </div>
       <Hint className="mt-1.5 mb-0">{describeMode(mode)}</Hint>
     </div>
-  );
-}
-
-/** Brazil next to selected countries, sorted by the selected mode ("—" = no data). */
-function PeerBars({ byIso, mode, domain }: { byIso: Map<string, CountryData>; mode: WorldMode; domain: Domain }) {
-  const rows = PEERS.flatMap((iso3) => {
-    const c = byIso.get(iso3);
-    return c ? [{ c, score: scoreOf(c, mode) }] : [];
-  }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-
-  return (
-    <>
-      <h3 className="mb-2.5 text-[13px] font-medium text-muted">Ao lado de outros países</h3>
-      <div className="grid gap-x-8 gap-y-1.5 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-8">
-        {rows.map(({ c, score }) => {
-          const isBrazil = c.iso3 === "BRA";
-          return (
-            <div key={c.iso3} className="grid grid-cols-[128px_1fr_64px] items-center gap-2 text-[12.5px]">
-              <span
-                className={cn("flex min-w-0 items-center gap-2", isBrazil ? "font-semibold text-ink" : "text-soft")}
-              >
-                <CountryFlag iso3={c.iso3} name={c.nome} size={16} />
-                <span className="truncate">{c.nome}</span>
-              </span>
-              <span className="h-2 overflow-hidden rounded-[3px] bg-track">
-                <i
-                  className={cn("block h-full", isBrazil && "outline outline-1 outline-white")}
-                  style={{ width: `${score ?? 0}%`, background: worldShade(score, domain) }}
-                />
-              </span>
-              <span className={cn("text-right tabular-nums", isBrazil ? "font-semibold text-ink" : "text-muted")}>
-                {score == null ? "—" : displayValue(c, mode)}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </>
   );
 }
 
@@ -197,7 +157,7 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
           <BrazilSummary countries={countries} brazil={brazil} mode={mode} />
         </div>
         <div className={cardClass + " p-4"}>
-          <PeerBars byIso={byIso} mode={mode} domain={domain} />
+          <WorldRanking countries={countries} mode={mode} domain={domain} />
         </div>
       </div>
 

@@ -146,22 +146,25 @@ export function rankOf(countries: CountryData[], iso3: string, mode: WorldMode):
   return { position: 1 + scored.filter((c) => c.s > me.s).length, total: scored.length };
 }
 
-/** Countries shown next to Brazil: neighbors, other large emerging economies and a few rich ones. */
-export const PEERS = [
-  "BRA",
-  "ARG",
-  "CHL",
-  "URY",
-  "COL",
-  "PER",
-  "MEX",
-  "CHN",
-  "IND",
-  "RUS",
-  "ZAF",
-  "PRT",
-  "USA",
-  "DEU",
-  "JPN",
-  "KOR",
-];
+export type RankedCountry = { country: CountryData; score: number; position: number };
+
+/** Countries with a score in the mode, best first; ties share a position. */
+export function rankCountries(countries: CountryData[], mode: WorldMode): RankedCountry[] {
+  const scored = countries
+    .flatMap((country) => {
+      const score = scoreOf(country, mode);
+      return score == null ? [] : [{ country, score }];
+    })
+    .sort((a, b) => b.score - a.score || a.country.nome.localeCompare(b.country.nome, "pt-BR"));
+  return scored.map((item, i) => {
+    let first = i;
+    while (first > 0 && scored[first - 1].score === item.score) first--;
+    return { ...item, position: first + 1 };
+  });
+}
+
+/**
+ * Countries shown next to Brazil in the short ranking (when they are not already in the top 10
+ * or among the last 3): neighbors and other large emerging economies.
+ */
+export const COMPARISON_PEERS = ["ARG", "CHL", "MEX", "COL", "CHN", "IND", "ZAF", "RUS", "PER", "URY", "USA", "PRT"];
