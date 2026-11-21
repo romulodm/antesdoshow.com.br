@@ -9,6 +9,7 @@ import {
   MIN_FOR_AVERAGE,
   rankOf,
   scoreDomain,
+  scoreOf,
   WORLD_MODES,
   type CountryData,
   type WorldMode,
@@ -30,14 +31,16 @@ function BrazilSummary({
   countries,
   brazil,
   mode,
+  onModeChange,
 }: {
   countries: CountryData[];
   brazil: CountryData;
   mode: WorldMode;
+  onModeChange: (mode: WorldMode) => void;
 }) {
   const rank = rankOf(countries, "BRA", mode);
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 text-[13px] text-muted">
         <CountryFlag iso3="BRA" name="Brasil" size={18} />
         Brasil
@@ -54,6 +57,42 @@ function BrazilSummary({
         )}
       </div>
       <Hint className="mt-1.5 mb-0">{describeMode(mode)}</Hint>
+
+      {/* Brazil in every indicator; a click switches the map to it. */}
+      <div className="mt-4 border-t border-line pt-3">
+        <h4 className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">
+          O Brasil em cada indicador
+        </h4>
+        <div className="grid gap-1">
+          {WORLD_MODES.map(({ id, label }) => {
+            const r = rankOf(countries, "BRA", id);
+            const score = scoreOf(brazil, id);
+            const active = id === mode;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onModeChange(id)}
+                aria-pressed={active}
+                className={cn(
+                  "grid grid-cols-[72px_1fr_auto] items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[12.5px] hover:bg-hover",
+                  active && "bg-white/[0.06]",
+                )}
+              >
+                <span className={active ? "font-semibold text-ink" : "text-soft"}>{label}</span>
+                <span className="h-1.5 overflow-hidden rounded-[3px] bg-track">
+                  <i className="block h-full bg-world" style={{ width: `${score ?? 0}%` }} />
+                </span>
+                <span className="text-right text-muted tabular-nums">
+                  <b className={cn("font-semibold", active ? "text-ink" : "text-soft")}>{displayValue(brazil, id)}</b>
+                  {r && ` · ${r.position}º`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <Hint className="mt-2 mb-0">Posição entre os países com dado. A barra mostra a escala de 0 a 100.</Hint>
+      </div>
     </div>
   );
 }
@@ -154,7 +193,7 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[300px_minmax(0,1fr)]">
         <div className={cardClass + " p-4"}>
           <CardTitle>{mode === "media" ? "Média geral" : INDICATORS[mode].label}</CardTitle>
-          <BrazilSummary countries={countries} brazil={brazil} mode={mode} />
+          <BrazilSummary countries={countries} brazil={brazil} mode={mode} onModeChange={setMode} />
         </div>
         <div className={cardClass + " p-4"}>
           <WorldRanking countries={countries} mode={mode} domain={domain} />
