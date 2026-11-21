@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { worldShade, type Domain } from "@/lib/colors";
+import { domainPosition, worldShade, type Domain } from "@/lib/colors";
 import {
   COMPARISON_PEERS,
   displayValue,
+  formatScore,
   INDICATORS,
   rankCountries,
   type RankedCountry,
@@ -55,6 +56,71 @@ function RankRow({ item, mode, domain }: { item: RankedCountry; mode: WorldMode;
 
 function ColumnTitle({ children }: { children: string }) {
   return <h4 className="mb-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">{children}</h4>;
+}
+
+/**
+ * Every country as a tick on one line, from the lowest to the highest score (same scale as the
+ * map), with Brazil and the world median marked.
+ */
+function Distribution({ ranked, mode, domain }: { ranked: RankedCountry[]; mode: WorldMode; domain: Domain }) {
+  const brazil = ranked.find((r) => r.country.iso3 === "BRA");
+  if (!brazil) return null;
+
+  const scores = ranked.map((r) => r.score).sort((a, b) => a - b);
+  const mid = Math.floor(scores.length / 2);
+  const median = scores.length % 2 ? scores[mid] : (scores[mid - 1] + scores[mid]) / 2;
+  const ahead = ranked.filter((r) => r.score > brazil.score).length;
+  const behind = ranked.filter((r) => r.score < brazil.score).length;
+  const x = (score: number) => `${domainPosition(score, domain) * 100}%`;
+  const format = (score: number) => formatScore(score, mode);
+
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <ColumnTitle>{`Onde o Brasil está entre os ${ranked.length} países`}</ColumnTitle>
+        <span className="text-[12px] text-soft">
+          {ahead} à frente, {behind} atrás · {brazil.score >= median ? "acima" : "abaixo"} da mediana mundial
+        </span>
+      </div>
+      <div className="mt-1 flex items-center gap-3 text-[11px] text-muted tabular-nums">
+        <span className="w-8 text-right">{format(domain[0])}</span>
+        <div className="relative mt-5 mb-4 h-5 flex-1" aria-hidden="true">
+          <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
+          {ranked.map((r) =>
+            r.country.iso3 === "BRA" ? null : (
+              <i
+                key={r.country.iso3}
+                title={`${r.country.nome}: ${displayValue(r.country, mode)}`}
+                className="absolute top-0.5 h-4 w-[3px] -translate-x-1/2 rounded-[1px] opacity-90"
+                style={{ left: x(r.score), background: worldShade(r.score, domain) }}
+              />
+            ),
+          )}
+          {/* world median */}
+          <span className="absolute -top-1 -bottom-1 w-px -translate-x-1/2 bg-muted" style={{ left: x(median) }} />
+          <span
+            className="absolute top-[calc(100%+3px)] -translate-x-1/2 whitespace-nowrap"
+            style={{ left: x(median) }}
+          >
+            mediana {format(median)}
+          </span>
+          {/* Brazil */}
+          <span
+            className="absolute -top-1.5 -bottom-1.5 w-[3px] -translate-x-1/2 rounded-sm bg-white"
+            style={{ left: x(brazil.score) }}
+          />
+          <span
+            className="absolute bottom-[calc(100%+5px)] flex -translate-x-1/2 items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap text-ink"
+            style={{ left: x(brazil.score) }}
+          >
+            <CountryFlag iso3="BRA" name="Brasil" size={12} />
+            Brasil {displayValue(brazil.country, mode)}
+          </span>
+        </div>
+        <span className="w-8">{format(domain[1])}</span>
+      </div>
+    </div>
+  );
 }
 
 /** Full ranking in a dialog, scrolled to Brazil when it opens. */
@@ -171,6 +237,8 @@ export function WorldRanking({
           </div>
         </div>
       </div>
+
+      <Distribution ranked={ranked} mode={mode} domain={domain} />
 
       <FullRanking open={open} onClose={close} ranked={ranked} mode={mode} domain={domain} />
     </>
