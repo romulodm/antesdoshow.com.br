@@ -312,7 +312,7 @@ export function MapPanel() {
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerLeave}
         style={{ cursor }}
-        className="relative min-h-[400px] flex-1 touch-none overflow-hidden rounded-[10px] select-none sm:min-h-[520px]"
+        className="relative mt-2.5 min-h-[400px] flex-1 touch-none overflow-hidden rounded-[10px] select-none sm:min-h-[520px]"
       >
         <canvas
           ref={baseCanvas}

@@ -19,6 +19,19 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 - **Critérios ajustáveis:** o botão "Mudar critérios", no topo, abre um modal em que cada meta tem um controle deslizante e pode ser desligada; o link "Voltar aos critérios do PL 5870/2026" restaura as metas do projeto. Placar, mapa, distribuição e listas se recalculam no navegador. O cenário vai para a URL (`?esg=60&off=ideb,fav`), então o link compartilha a simulação.
 - **Texto e propostas:** o esgoto é o que mais derruba (5.058 cidades abaixo de 90%; 2.567 sem dado de rede de esgoto em nenhuma edição recente). A seção "Responsabilidade gerencial" compara a lógica de proibição do PL com os mecanismos que premiam resultado (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs) e lista propostas.
 
+## O Brasil no mundo
+
+A seção compara o Brasil com outros países em indicadores internacionais, num mapa-múndi com a média dos quatro ou um por vez:
+
+| Indicador | Medida                                                        | Fonte                                        |
+| --------- | ------------------------------------------------------------- | -------------------------------------------- |
+| Esgoto    | população com saneamento gerido com segurança                 | OMS/Unicef (JMP), 2024                       |
+| Água      | população com água potável gerida com segurança               | OMS/Unicef (JMP), 2024                       |
+| Educação  | nota harmonizada de testes internacionais (300 a 625)         | Banco Mundial, Índice de Capital Humano 2020 |
+| Saúde     | índice de cobertura de serviços essenciais de saúde (0 a 100) | OMS, 2023                                    |
+
+Para a média, cada indicador vai para uma escala de 0 a 100 (na educação, 300 pontos = 0 e 625 = 100), e só entram países com pelo menos 3 dos 4. Os dados brutos ficam em `data/world/` (baixados das APIs do Banco Mundial e da OMS) e `npm run world` gera `data/world.json` e `public/data/world.topo.json`.
+
 ## Stack
 
 Next.js 16 (App Router, TypeScript) com export estático e Tailwind CSS 4. O mapa é desenhado em canvas (duas camadas: preenchimento e contornos de hover/seleção), com projeção equiretangular, um `Path2D` por município e por estado, zoom animado e teste de clique por bounding box. Sem servidor nem banco: `next build` gera HTML/JS/JSON em `out/`, para Vercel, Cloudflare Pages, GitHub Pages ou qualquer hospedagem estática. Visitas contadas pelo Vercel Analytics.
@@ -47,6 +60,7 @@ components/
   DetailPanel.tsx       escolhe entre detail/StatePanel e detail/CityPanel
   detail/               painéis do estado e da cidade, e o que eles compartilham
   map/                  MapPanel (canvas e interação), MapLabels, Legend, Tooltip, CitySearch
+  world/                seção "O Brasil no mundo": mapa-múndi (SVG), posição do Brasil e comparação
   Editorial.tsx         texto principal (números do PL, calculados no build)
   Incentives.tsx        ferramentas de incentivo e propostas
   Methodology.tsx, Footer.tsx, StateFlag.tsx, ViewToggle.tsx

@@ -3,6 +3,7 @@ import { Brand } from "./Header";
 const SECTIONS = [
   { label: "Mapa", href: "#mapa" },
   { label: "O argumento", href: "#argumento" },
+  { label: "O Brasil no mundo", href: "#mundo" },
   { label: "Gestão e incentivos", href: "#gestao" },
   { label: "Metodologia", href: "#metodologia" },
 ];
@@ -20,6 +21,7 @@ const DATA = [
     href: "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados",
   },
   { label: "População e favelas", source: "IBGE, Censo 2022", href: "https://sidra.ibge.gov.br/tabela/9884" },
+  { label: "Outros países", source: "OMS, Unicef e Banco Mundial", href: "https://washdata.org/data" },
 ];
 
 const AUTHOR = [

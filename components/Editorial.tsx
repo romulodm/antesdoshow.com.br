@@ -5,11 +5,9 @@ import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
 import { Kicker } from "./ui";
 
-const VIRAL_POST = "https://x.com/TopGrafx/status/2123921571886796824";
 const SOBRAL = 2312908;
 
 const paragraph = "mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-body [&_strong]:text-ink";
-const link = "text-ink decoration-no underline-offset-[3px]";
 
 function Punch({ children }: { children: ReactNode }) {
   return (
@@ -118,23 +116,18 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         <Punch>Primeiro água tratada. Depois a gente fala sobre banheiro trans.</Punch>
 
         <h3 className="mt-[34px] mb-3 font-display text-[22px] leading-[1.2] font-semibold tracking-[-0.01em]">
-          O post que puxou a discussão
+          A discussão
         </h3>
         <p className={paragraph}>
-          A conta viralizou num{" "}
-          <a className={link} href={VIRAL_POST} target="_blank" rel="noreferrer">
-            post de Nilson Marcelo (@TopGrafx)
-          </a>{" "}
-          em 20 de novembro, com mais de 118 mil visualizações: 72 cidades passariam no filtro e 5.149 não chegariam a
-          90% de esgoto. Aqui o resultado é {fmt(stats.pass)} e {fmt(stats.failEsg)}, porque usamos a edição mais
-          recente de cada base (saneamento de 2024, Ideb 2025, Atenção Primária de agosto de 2026). Com o Ideb 2023, o
-          número cai para 64. Em qualquer versão, menos de 2% das cidades passam, e São Paulo, Rio e Brasília ficam de
+          O projeto chegou às redes logo depois de apresentado, com contas parecidas com esta. Os números variam
+          conforme a edição dos dados: com o Ideb 2023 no lugar do 2025, por exemplo, sobram 64 cidades em vez de{" "}
+          {fmt(stats.pass)}. Em qualquer versão, menos de 2% das cidades passam, e São Paulo, Rio e Brasília ficam de
           fora.
         </p>
         <p className={paragraph}>
-          As respostas foram na mesma direção. Uma das mais curtidas apoiou o projeto independente da visão política de
-          cada um. Outra lembrou que o Brasil está entre as dez maiores economias do mundo e, mesmo assim, muita gente
-          joga o papel higiênico no lixo porque o vaso entope.
+          Quem defende o projeto vê nele um jeito de inverter prioridades: dinheiro de festa só depois do básico. Quem
+          critica lembra que esgoto e escola dependem de anos de investimento, muitas vezes estadual ou federal, e que
+          proibir o show não põe um real a mais no cano. A seção sobre incentivos, mais abaixo, parte desse ponto.
         </p>
         <p className={paragraph}>
           O PL 5870/2026 foi apresentado em 17 de novembro e ainda não começou a tramitar. Não é lei. Use os controles

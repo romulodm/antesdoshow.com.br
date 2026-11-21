@@ -21,7 +21,6 @@ export function Brand({ className }: { className?: string }) {
       )}
     >
       <BrandMark />
-      responsabilidade gerencial
     </div>
   );
 }
@@ -37,7 +36,10 @@ export function Header() {
         <b className="font-semibold text-ink">PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
       </div>
 
-      <nav aria-label="Seções" className="ml-auto hidden gap-1.5 lg:flex 2xl:ml-0">
+      <nav aria-label="Seções" className="ml-auto hidden gap-1.5 xl:flex 2xl:ml-0">
+        <a className={pillClass()} href="#mundo">
+          Mundo
+        </a>
         <a className={pillClass()} href="#gestao">
           Gestão
         </a>
@@ -45,7 +47,7 @@ export function Header() {
           Metodologia
         </a>
       </nav>
-      <ShareButton className="ml-auto lg:ml-0" />
+      <ShareButton className="ml-auto xl:ml-0" />
     </header>
   );
 }
