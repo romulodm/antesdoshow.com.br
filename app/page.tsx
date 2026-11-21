@@ -3,13 +3,13 @@ import { CriteriaModal } from "@/components/CriteriaModal";
 import { CriteriaPanel } from "@/components/CriteriaPanel";
 import { Editorial } from "@/components/Editorial";
 import { Explorer } from "@/components/Explorer";
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Incentives } from "@/components/Incentives";
 import { Methodology } from "@/components/Methodology";
 import { ScenarioProvider } from "@/components/ScenarioContext";
 import { Scoreboard } from "@/components/Scoreboard";
 import { ViewProvider } from "@/components/ViewContext";
-import { DATA_EDITIONS } from "@/lib/constants";
 import { munData, plMunicipalities, plStats } from "@/lib/data";
 import { fmt } from "@/lib/format";
 
@@ -27,17 +27,14 @@ export default function Page() {
       <ScenarioProvider data={munData}>
         <Header />
         <Scoreboard />
-        <main className="grid">
+        <main className="grid" id="mapa">
           <CriteriaPanel />
           <Explorer />
         </main>
         <Editorial stats={plStats} municipalities={plMunicipalities} />
         <Incentives stats={plStats} municipalities={plMunicipalities} />
         <Methodology stats={plStats} />
-        <footer>
-          <span>Dados: {DATA_EDITIONS}</span>
-          <span>Malha municipal: IBGE · Bandeiras: Pierre Lapalu (CC0)</span>
-        </footer>
+        <Footer />
         <CriteriaModal />
       </ScenarioProvider>
     </ViewProvider>

@@ -1,13 +1,20 @@
 import { ShareButton } from "./ShareButton";
 import { HeaderActions } from "./HeaderActions";
 
+export function BrandMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 4h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Header() {
   return (
     <header className="top">
       <div className="brand">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 4h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-        </svg>
+        <BrandMark />
+        responsabilidade gerencial
       </div>
       <HeaderActions />
       <div className="pl">
