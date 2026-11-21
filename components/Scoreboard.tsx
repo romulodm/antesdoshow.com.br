@@ -20,6 +20,17 @@ export function Scoreboard() {
   return (
     <section className={`score${isPL ? "" : " custom"}`} aria-label="Placar" aria-live="polite">
       <div className="score-row">
+        <div className="score-title">
+          {isPL ? (
+            <h1>
+              Só <em>{fmt(pass)}</em> de {fmt(total)} cidades poderiam pagar show
+            </h1>
+          ) : (
+            <h1>
+              Com os seus critérios, <em>{fmt(pass)}</em> de {fmt(total)} cidades passariam
+            </h1>
+          )}
+        </div>
         <div className="side">
           <div className="badge yes">
             <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
@@ -37,15 +48,6 @@ export function Scoreboard() {
         </div>
 
         <div className="mid">
-          {isPL ? (
-            <h1>
-              Só <em>{fmt(pass)}</em> de {fmt(total)} cidades poderiam pagar show
-            </h1>
-          ) : (
-            <h1>
-              Com os seus critérios, <em>{fmt(pass)}</em> de {fmt(total)} cidades passariam
-            </h1>
-          )}
           <div className="bar" role="img" aria-label={`${pass} cidades passam, ${fail} são barradas`}>
             <div className="y num" style={{ width: `${passShare}%` }}>
               {pct(passShare)}
