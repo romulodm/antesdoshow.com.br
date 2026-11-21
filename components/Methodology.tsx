@@ -38,6 +38,7 @@ const SOURCES: { group: string; items: Source[] }[] = [
         label: "Natural Earth, via world-atlas (contornos dos países)",
         href: "https://github.com/topojson/world-atlas",
       },
+      { label: "circle-flags (bandeiras dos países)", href: "https://github.com/HatScripts/circle-flags" },
     ],
   },
   {

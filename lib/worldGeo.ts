@@ -7,7 +7,8 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import type { FeatureCollection, Geometry, MultiPolygon, Polygon, Position } from "geojson";
 
 export type WorldTopology = Topology<{ countries: GeometryCollection }>;
-export type CountryShape = { iso3: string; d: string; cx: number; cy: number };
+/** One country: SVG path, and the center and bounding box of its largest piece (for labels and zoom). */
+export type CountryShape = { iso3: string; d: string; cx: number; cy: number; box: [number, number, number, number] };
 export type WorldShapes = {
   width: number;
   height: number;
@@ -86,8 +87,8 @@ export function buildWorldShapes(topo: WorldTopology, width = 1000): WorldShapes
 
   const countries = projected.map(({ iso3, polys }) => {
     let d = "";
-    // Label anchor: center of the bounding box of the largest ring.
-    let best = { size: -1, cx: 0, cy: 0 };
+    // Label anchor and zoom target: the largest ring (mainland USA, not Alaska; France, not Guiana).
+    let best = { size: -1, box: [0, 0, 0, 0] as [number, number, number, number] };
     for (const poly of polys) {
       poly.forEach((ring, ri) => {
         const pts = ring.map(toScreen);
@@ -95,12 +96,18 @@ export function buildWorldShapes(topo: WorldTopology, width = 1000): WorldShapes
         if (ri !== 0) return;
         const xs = pts.map((p) => p[0]);
         const ys = pts.map((p) => p[1]);
-        const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
-        if (size > best.size)
-          best = { size, cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 };
+        const box: [number, number, number, number] = [
+          Math.min(...xs),
+          Math.min(...ys),
+          Math.max(...xs),
+          Math.max(...ys),
+        ];
+        const size = (box[2] - box[0]) * (box[3] - box[1]);
+        if (size > best.size) best = { size, box };
       });
     }
-    return { iso3, d, cx: best.cx, cy: best.cy };
+    const [bx0, by0, bx1, by1] = best.box;
+    return { iso3, d, cx: (bx0 + bx1) / 2, cy: (by0 + by1) / 2, box: best.box };
   });
 
   const line = (pts: [number, number][]) => `M${pts.map((p) => toScreen(p).join(",")).join("L")}`;

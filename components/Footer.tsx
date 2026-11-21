@@ -92,7 +92,7 @@ export function Footer() {
 
       <div className="mx-[18px] flex flex-col justify-between gap-x-4 gap-y-2 border-t border-line pt-3.5 pb-[22px] text-xs xs:flex-row xs:flex-wrap xl:mx-auto xl:max-w-[1144px]">
         <span>© 2026 Romulo · Projeto independente</span>
-        <span>Malha municipal: IBGE · Bandeiras: Pierre Lapalu (CC0)</span>
+        <span>Malha municipal: IBGE · Bandeiras: Pierre Lapalu (CC0) e HatScripts (MIT)</span>
       </div>
     </footer>
   );

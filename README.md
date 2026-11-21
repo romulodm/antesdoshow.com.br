@@ -21,7 +21,7 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 
 ## O Brasil no mundo
 
-A seção compara o Brasil com outros países em indicadores internacionais, num mapa-múndi com a média dos quatro ou um por vez:
+A seção compara o Brasil com outros países em indicadores internacionais, num mapa-múndi com a média dos quatro ou um por vez. O mapa tem zoom (roda do mouse, botões ou clique num país) e cada país aparece com a bandeira:
 
 | Indicador | Medida                                                        | Fonte                                        |
 | --------- | ------------------------------------------------------------- | -------------------------------------------- |
@@ -30,7 +30,7 @@ A seção compara o Brasil com outros países em indicadores internacionais, num
 | Educação  | nota harmonizada de testes internacionais (300 a 625)         | Banco Mundial, Índice de Capital Humano 2020 |
 | Saúde     | índice de cobertura de serviços essenciais de saúde (0 a 100) | OMS, 2023                                    |
 
-Para a média, cada indicador vai para uma escala de 0 a 100 (na educação, 300 pontos = 0 e 625 = 100), e só entram países com pelo menos 3 dos 4. Os dados brutos ficam em `data/world/` (baixados das APIs do Banco Mundial e da OMS) e `npm run world` gera `data/world.json` e `public/data/world.topo.json`.
+Para a média, cada indicador vai para uma escala de 0 a 100 (na educação, 300 pontos = 0 e 625 = 100), e só entram países com pelo menos 3 dos 4. Os dados brutos ficam em `data/world/` (baixados das APIs do Banco Mundial e da OMS) e `npm run world` gera `data/world.json`, `public/data/world.topo.json` e as bandeiras em `public/flags/world/` (circle-flags, MIT).
 
 ## Stack
 

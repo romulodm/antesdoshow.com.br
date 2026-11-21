@@ -13,11 +13,12 @@
  *   data/world.json               indicators per country (read by the page at build time)
  *   public/data/world.topo.json   country shapes (world-atlas 1:50m, simplified with mapshaper,
  *                                 Antarctica removed, ids = ISO3)
+ *   public/flags/world/{ISO3}.svg round flags of the countries with data (circle-flags, MIT)
  *
  * Usage: npm run world   (needs npx, for mapshaper)
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import countries from "i18n-iso-countries";
 
@@ -161,6 +162,21 @@ const out = {
   rows,
 };
 writeFileSync(`${ROOT}data/world.json`, JSON.stringify(out));
+
+/* ---------- flags ---------- */
+
+const flagsDir = `${ROOT}public/flags/world`;
+mkdirSync(flagsDir, { recursive: true });
+const flagSource = (iso2) => require.resolve(`circle-flags/flags/${iso2.toLowerCase()}.svg`);
+let missingFlags = [];
+for (const [iso3] of rows) {
+  const iso2 = countries.alpha3ToAlpha2(iso3);
+  const file = iso2 && flagSource(iso2);
+  if (file && existsSync(file)) copyFileSync(file, `${flagsDir}/${iso3}.svg`);
+  else missingFlags.push(iso3);
+}
+copyFileSync(require.resolve("circle-flags/LICENSE.md"), `${flagsDir}/LICENSE-circle-flags.md`);
+if (missingFlags.length) console.log("No flag for:", missingFlags.join(", "));
 
 const bra = rows.find((r) => r[0] === "BRA");
 console.log(`${rows.length} countries with data, ${geoms.length} shapes. Brazil:`, bra);

@@ -17,6 +17,7 @@ import {
   type WorldMode,
 } from "@/lib/world";
 import { cardClass, CardTitle, Hint, ToggleGroup } from "../ui";
+import { CountryFlag } from "./CountryFlag";
 import { WorldMap, type HoverInfo } from "./WorldMap";
 
 function describeMode(mode: WorldMode): string {
@@ -39,7 +40,10 @@ function BrazilSummary({
   const rank = rankOf(countries, "BRA", mode);
   return (
     <div>
-      <div className="text-[13px] text-muted">Brasil</div>
+      <div className="flex items-center gap-2 text-[13px] text-muted">
+        <CountryFlag iso3="BRA" name="Brasil" size={18} />
+        Brasil
+      </div>
       <div className="flex items-baseline gap-2.5">
         <b className="text-[34px] leading-tight font-bold tracking-[-0.02em] text-world tabular-nums">
           {displayValue(brazil, mode)}
@@ -70,8 +74,13 @@ function PeerBars({ byIso, mode, domain }: { byIso: Map<string, CountryData>; mo
         {rows.map(({ c, score }) => {
           const isBrazil = c.iso3 === "BRA";
           return (
-            <div key={c.iso3} className="grid grid-cols-[104px_1fr_64px] items-center gap-2 text-[12.5px]">
-              <span className={cn("truncate", isBrazil ? "font-semibold text-ink" : "text-soft")}>{c.nome}</span>
+            <div key={c.iso3} className="grid grid-cols-[128px_1fr_64px] items-center gap-2 text-[12.5px]">
+              <span
+                className={cn("flex min-w-0 items-center gap-2", isBrazil ? "font-semibold text-ink" : "text-soft")}
+              >
+                <CountryFlag iso3={c.iso3} name={c.nome} size={16} />
+                <span className="truncate">{c.nome}</span>
+              </span>
               <span className="h-2 overflow-hidden rounded-[3px] bg-track">
                 <i
                   className={cn("block h-full", isBrazil && "outline outline-1 outline-white")}
@@ -127,12 +136,18 @@ function CountryTooltip({
       style={pos}
       className="pointer-events-none fixed z-20 w-[250px] rounded-xl border border-[#303036] bg-[#161618] p-3 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
     >
-      <b className="block text-[15px] leading-tight">{country.nome}</b>
-      {rank && (
-        <small className="text-muted tabular-nums">
-          {rank.position}º de {rank.total} em {mode === "media" ? "média geral" : INDICATORS[mode].label.toLowerCase()}
-        </small>
-      )}
+      <div className="flex items-center gap-2.5">
+        <CountryFlag iso3={country.iso3} name={country.nome} size={30} />
+        <div>
+          <b className="block text-[15px] leading-tight">{country.nome}</b>
+          {rank && (
+            <small className="text-muted tabular-nums">
+              {rank.position}º de {rank.total} em{" "}
+              {mode === "media" ? "média geral" : INDICATORS[mode].label.toLowerCase()}
+            </small>
+          )}
+        </div>
+      </div>
       <div className="mt-2.5 grid gap-1 text-[12.5px]">
         {INDICATOR_KEYS.map((k) => (
           <div key={k} className={cn("flex justify-between gap-2", k === mode && "font-semibold text-ink")}>
