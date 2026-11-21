@@ -1,18 +1,17 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useMemo, useState } from "react";
 import { dec1, fmt, pct } from "@/lib/format";
-import type { Municipality } from "@/lib/municipality";
+import { byPopulation, type Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
 import { useScenario } from "./ScenarioContext";
 import { StateFlag } from "./StateFlag";
+import { cardClass, CardTitle, Hint, StatusDot, ToggleGroup } from "./ui";
 import { useView } from "./ViewContext";
 import { ViewToggle } from "./ViewToggle";
 
 type Tab = "pass" | "almost" | "capitals";
-
-// Long lists (lenient scenarios can pass thousands of cities) are cut to keep the panel responsive.
-const MAX_ITEMS = 300;
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "pass", label: "Passam" },
@@ -20,7 +19,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "capitals", label: "Capitais" },
 ];
 
-const byPop = (a: Municipality, b: Municipality) => (b.pop ?? 0) - (a.pop ?? 0);
+// Lenient scenarios can pass thousands of cities; the list is cut to keep the panel responsive.
+const MAX_ITEMS = 300;
 
 function capitalsHint(passing: number, total: number): string {
   if (passing === 0) return `Nenhuma das ${total} capitais passa`;
@@ -28,55 +28,67 @@ function capitalsHint(passing: number, total: number): string {
   return `${passing} das ${total} capitais passam`;
 }
 
-function Item({ m, rank, onClick }: { m: Municipality; rank: number; onClick: () => void }) {
+function CityRow({ m, rank, onClick }: { m: Municipality; rank: number; onClick: () => void }) {
   return (
-    <button type="button" className="li" onClick={onClick}>
-      <span className="t num">{m.pass ? `#${rank}` : m.uf}</span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid w-full grid-cols-[44px_1fr_auto] items-center gap-2.5 border-b border-line px-1 py-[9px] text-left hover:bg-hover"
+    >
+      <span className="text-xs text-muted tabular-nums">{m.pass ? `#${rank}` : m.uf}</span>
       <span>
-        <b>
-          {m.nome} {m.pass && <small>{m.uf}</small>}
+        <b className="block font-semibold">
+          {m.nome} {m.pass && <small className="text-xs font-normal text-muted">{m.uf}</small>}
         </b>
-        <small>
+        <small className="text-xs text-muted">
           {m.pass
-            ? `${fmt(m.pop)} hab. · esgoto ${pct(m.esg ?? 0, 0)} · Ideb ${dec1(m.ideb)}${m.favPending ? " · favelas a conferir" : ""}`
+            ? `${fmt(m.pop)} hab. · esgoto ${pct(m.esg ?? 0, 0)} · Ideb ${dec1(m.ideb)}`
             : `falta: ${m.missing.join(", ")}`}
         </small>
       </span>
-      <span className={`ic ${m.pass ? "y" : "n"}`} aria-hidden="true">
+      <StatusDot size="md" tone={m.pass ? "yes" : "no"} label={m.pass ? "passa" : "barrada"}>
         {m.pass ? "✓" : "✕"}
-      </span>
+      </StatusDot>
     </button>
   );
 }
 
-function ByState({ stats, onPick }: { stats: Stats; onPick: (uf: string) => void }) {
+/** One row per state: share of municipalities that pass, plus those that at least reach the sewage target. */
+function StateRows({ stats, onPick }: { stats: Stats; onPick: (uf: string) => void }) {
   const rows = [...stats.byUf].sort(
     (a, b) => b.pass / b.total - a.pass / a.total || b.esgOk / b.total - a.esgOk / a.total,
   );
+
   return (
     <>
-      <div className="uflegend">
-        <span>
-          <i style={{ background: "var(--yes)" }} />
+      <div className="mb-1.5 flex gap-3 text-[11.5px] text-muted">
+        <span className="flex items-center gap-1">
+          <i className="inline-block size-[9px] rounded-sm bg-yes" />
           passam
         </span>
-        <span>
-          <i style={{ background: "color-mix(in srgb, var(--yes) 35%, transparent)" }} />
+        <span className="flex items-center gap-1">
+          <i className="inline-block size-[9px] rounded-sm bg-yes/35" />
           esgoto ≥ 90%
         </span>
       </div>
       {rows.map((u) => (
-        <button type="button" className="ufrow" key={u.key} onClick={() => onPick(u.key)} title={`Abrir ${u.key} no mapa`}>
-          <span className="ufcell">
+        <button
+          type="button"
+          key={u.key}
+          onClick={() => onPick(u.key)}
+          title={`Abrir ${u.key} no mapa`}
+          className="grid w-full grid-cols-[52px_1fr_52px] items-center gap-2 rounded-md px-0.5 py-1.5 text-left text-[13px] hover:bg-hover"
+        >
+          <span className="flex items-center gap-1.5">
             <StateFlag uf={u.key} size={18} />
             <b>{u.key}</b>
           </span>
-          <span className="b">
-            <i style={{ width: `${(u.pass / u.total) * 100}%` }} />
-            <u style={{ width: `${((u.esgOk - u.pass) / u.total) * 100}%` }} />
+          <span className="flex h-2 overflow-hidden rounded-[3px] bg-[#1f1f23]">
+            <i className="bg-yes" style={{ width: `${(u.pass / u.total) * 100}%` }} />
+            <i className="bg-yes/35" style={{ width: `${((u.esgOk - u.pass) / u.total) * 100}%` }} />
           </span>
-          <span className="v num">
-            <b>{u.pass}</b>/{u.total}
+          <span className="text-right text-muted tabular-nums">
+            <b className="font-semibold text-ink">{u.pass}</b>/{u.total}
           </span>
         </button>
       ))}
@@ -84,6 +96,7 @@ function ByState({ stats, onPick }: { stats: Stats; onPick: (uf: string) => void
   );
 }
 
+/** Right-hand panel when nothing is selected on the map. */
 export function CityList() {
   const { municipalities, stats } = useScenario();
   const { view, setView, selectCity, selectState } = useView();
@@ -91,59 +104,55 @@ export function CityList() {
 
   const lists = useMemo(
     () => ({
-      pass: municipalities.filter((m) => m.pass).sort(byPop),
-      almost: municipalities.filter((m) => !m.pass && m.missing.length === 1).sort(byPop),
-      capitals: [...stats.capitals].sort((a, b) => b.met - a.met || byPop(a, b)),
+      pass: municipalities.filter((m) => m.pass).sort(byPopulation),
+      almost: municipalities.filter((m) => !m.pass && m.missing.length === 1).sort(byPopulation),
+      capitals: [...stats.capitals].sort((a, b) => b.met - a.met || byPopulation(a, b)),
     }),
     [municipalities, stats.capitals],
   );
 
   const showStates = view === "uf";
   const items = lists[tab];
-  const hint = showStates
-    ? "Municípios que passam no filtro, por estado"
-    : tab === "pass"
-      ? items.length
-        ? `${fmt(items.length)} cidades, da maior para a menor`
-        : "Nenhuma cidade passa neste cenário"
-      : tab === "almost"
-        ? `${fmt(items.length)} cidades barradas por um critério só`
-        : capitalsHint(stats.capitals.filter((m) => m.pass).length, stats.capitals.length);
+
+  let hint: string;
+  if (showStates) hint = "Municípios que passam no filtro, por estado";
+  else if (tab === "pass")
+    hint = items.length ? `${fmt(items.length)} cidades, da maior para a menor` : "Nenhuma cidade passa neste cenário";
+  else if (tab === "almost") hint = `${fmt(items.length)} cidades barradas por um critério só`;
+  else hint = capitalsHint(stats.capitals.filter((m) => m.pass).length, stats.capitals.length);
 
   return (
-    <aside className="card listcard" aria-labelledby="h-list">
-      <div className="card-head">
-        <h2 id="h-list">{showStates ? "Por estado" : "As cidades que passam"}</h2>
+    <aside className={cn(cardClass, "flex max-h-[806px] flex-col")} aria-labelledby="h-list">
+      <div className="flex items-center justify-between gap-2">
+        <CardTitle id="h-list">{showStates ? "Por estado" : "As cidades que passam"}</CardTitle>
         <ViewToggle />
       </div>
-      <p className="hint">{hint}</p>
-      <div className="tabs" role="group" aria-label="Lista">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={!showStates && tab === t.id}
-            onClick={() => {
-              setTab(t.id);
-              setView("mun");
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+      <Hint>{hint}</Hint>
+
+      <div className="mb-2.5">
+        <ToggleGroup
+          label="Lista"
+          options={TABS}
+          value={showStates ? null : tab}
+          onChange={(t) => {
+            setTab(t);
+            setView("mun");
+          }}
+        />
       </div>
-      <div className="list">
+
+      <div className="-mx-1.5 flex-1 overflow-auto px-1.5">
         {showStates ? (
-          <ByState stats={stats} onPick={selectState} />
+          <StateRows stats={stats} onPick={selectState} />
         ) : (
           <>
             {items.slice(0, MAX_ITEMS).map((m, i) => (
-              <Item key={m.id} m={m} rank={i + 1} onClick={() => selectCity(m.id, m.uf)} />
+              <CityRow key={m.id} m={m} rank={i + 1} onClick={() => selectCity(m.id, m.uf)} />
             ))}
             {items.length > MAX_ITEMS && (
-              <p className="hint more">
+              <Hint className="px-1 pt-2.5">
                 e mais {fmt(items.length - MAX_ITEMS)} cidades menores. Use a busca para achar uma específica.
-              </p>
+              </Hint>
             )}
           </>
         )}

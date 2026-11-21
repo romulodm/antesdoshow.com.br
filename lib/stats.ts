@@ -1,21 +1,23 @@
 import { CAPITALS, REGION_BY_UF } from "./constants";
 import type { Municipality } from "./municipality";
 
+/** Counts for a group of municipalities (a state or a region). */
 export type GroupStat = { key: string; total: number; pass: number; esgOk: number };
 
 export type Stats = {
   total: number;
   pass: number;
-  /** Passing cities whose favela % is not verified (only possible in custom scenarios). */
-  passFavPending: number;
   popPass: number;
   popTotal: number;
   failEsg: number;
   failAgua: number;
   failAps: number;
   failIdeb: number;
+  /** Municipalities with no sewage data in any edition. */
   esgNoData: number;
+  /** Municipalities below 50% sewage collection (no data counts as 0%). */
   esgBelow50: number;
+  /** Municipalities with at least one favela mapped by IBGE. */
   withFavelas: number;
   /** Municipalities with 5% or more of the population in favelas (Censo 2022). */
   failFav: number;
@@ -43,7 +45,7 @@ function group(ms: Municipality[], keyOf: (m: Municipality) => string): GroupSta
 
 export function computeStats(ms: Municipality[]): Stats {
   const count = (f: (m: Municipality) => boolean) => ms.reduce((n, m) => n + (f(m) ? 1 : 0), 0);
-  const sumPop = (f: (m: Municipality) => boolean) => ms.reduce((n, m) => n + (f(m) ? m.pop ?? 0 : 0), 0);
+  const sumPop = (f: (m: Municipality) => boolean) => ms.reduce((n, m) => n + (f(m) ? (m.pop ?? 0) : 0), 0);
 
   const k = ms[0]?.total ?? 5;
   const distribution = Array.from({ length: k + 1 }, () => 0);
@@ -54,7 +56,6 @@ export function computeStats(ms: Municipality[]): Stats {
   return {
     total: ms.length,
     pass: count((m) => m.pass),
-    passFavPending: count((m) => m.pass && m.favPending),
     popPass: sumPop((m) => m.pass),
     popTotal: sumPop(() => true),
     failEsg: count((m) => !m.okEsg),
@@ -71,4 +72,17 @@ export function computeStats(ms: Municipality[]): Stats {
     byRegion: group(ms, (m) => REGION_BY_UF[m.uf] ?? "?"),
     capitals: CAPITALS.map((id) => byId.get(id)).filter((m): m is Municipality => Boolean(m)),
   };
+}
+
+/** Population-weighted mean of an indicator, ignoring municipalities without data. */
+export function weightedMean(ms: Municipality[], value: (m: Municipality) => number | null): number | null {
+  let sum = 0;
+  let weight = 0;
+  for (const m of ms) {
+    const v = value(m);
+    if (v == null || !m.pop) continue;
+    sum += v * m.pop;
+    weight += m.pop;
+  }
+  return weight ? sum / weight : null;
 }

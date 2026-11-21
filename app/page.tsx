@@ -27,7 +27,11 @@ export default function Page() {
       <ScenarioProvider data={munData}>
         <Header />
         <Scoreboard />
-        <main className="grid" id="mapa">
+        {/* Dashboard: criteria · map · list on wide screens; the map goes first when it stacks. */}
+        <main
+          id="mapa"
+          className="mx-3 grid grid-cols-1 gap-3 sm:mx-[18px] sm:grid-cols-2 xl:grid-cols-[270px_minmax(0,1fr)_300px]"
+        >
           <CriteriaPanel />
           <Explorer />
         </main>

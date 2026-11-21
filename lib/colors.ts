@@ -1,7 +1,27 @@
-import { interpolateRgb } from "d3";
-import { COLORS, RED_RAMP } from "./constants";
+/**
+ * Map and chart colors.
+ *
+ * The same hex values are exposed to CSS as theme tokens in app/globals.css
+ * (--color-yes, --color-no, --color-nodata). Change both places together.
+ */
 import { SLIDERS, type Criteria, type ThresholdKey } from "./criteria";
 import type { Municipality } from "./municipality";
+
+/** Cities that pass: leaf green. */
+export const PASS_COLOR = "#4ade80";
+
+/**
+ * Cities that fail, darkest = fewest criteria met. A single warm-graphite hue, validated as an
+ * ordinal ramp on the #0b0b0c page: lightness rises step by step and the darkest step still
+ * reaches 2:1 contrast against the background.
+ */
+export const FAIL_RAMP = ["#4f4743", "#615955", "#736b67", "#867e7a", "#9a928d"] as const;
+
+/** The "fails" color used outside the map (scoreboard bar, badges, counts). */
+export const FAIL_COLOR = FAIL_RAMP[3];
+
+/** Municipalities without data for the selected indicator. */
+export const NO_DATA_COLOR = "#2e2e33";
 
 export type MapMode = "res" | ThresholdKey | "n";
 
@@ -14,41 +34,57 @@ export const MAP_MODES: { id: MapMode; label: string }[] = [
   { id: "n", label: "Nº de critérios" },
 ];
 
-export const belowRamp = interpolateRgb("#4a0f0f", "#f39a9a");
+/* ---------- color helpers ---------- */
 
-const FLOOR = Object.fromEntries(SLIDERS.map((s) => [s.key, s.floor])) as Record<ThresholdKey, number>;
-
-/** Below the threshold: red, lighter the closer to it. At or above: green. */
-function threshold(v: number | null, th: number, floor: number): string {
-  if (v == null) return COLORS.noData;
-  if (v >= th) return COLORS.yes;
-  const span = Math.max(th - floor, 1e-6);
-  const t = Math.max(0, Math.min(1, (v - floor) / span));
-  return belowRamp(t);
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** Green if every enabled criterion is met; otherwise red, darker the fewer are met. */
+/** Linear blend between two hex colors, t in [0, 1]. */
+function mix(from: string, to: string, t: number): string {
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  const channel = (i: number) => Math.round(a[i] + (b[i] - a[i]) * t);
+  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+}
+
+/** Continuous version of the fail ramp, from darkest (t = 0) to lightest (t = 1). */
+export function failShade(t: number): string {
+  return mix(FAIL_RAMP[0], FAIL_RAMP[FAIL_RAMP.length - 1], Math.max(0, Math.min(1, t)));
+}
+
+/* ---------- fills ---------- */
+
+/** Green if every enabled criterion is met; otherwise a ramp step, darker the fewer are met. */
 export function shadeForMet(met: number, total: number): string {
-  if (met >= total) return COLORS.yes;
-  return RED_RAMP[Math.min(4, Math.floor((met / total) * 5))];
+  if (met >= total) return PASS_COLOR;
+  const step = Math.floor((met / total) * FAIL_RAMP.length);
+  return FAIL_RAMP[Math.min(FAIL_RAMP.length - 1, step)];
 }
 
-export function criteriaShade(m: Municipality): string {
-  return m.pass ? COLORS.yes : shadeForMet(m.met, m.total);
+const RAMP_FLOOR = Object.fromEntries(SLIDERS.map((s) => [s.key, s.floor])) as Record<ThresholdKey, number>;
+
+/** Single-indicator view: green at or above the minimum, below it lighter the closer it gets. */
+function thresholdShade(value: number | null, min: number, floor: number): string {
+  if (value == null) return NO_DATA_COLOR;
+  if (value >= min) return PASS_COLOR;
+  return failShade((value - floor) / Math.max(min - floor, 1e-6));
 }
 
 export function fillFor(mode: MapMode, m: Municipality, c: Criteria): string {
   switch (mode) {
     case "res":
     case "n":
-      return criteriaShade(m);
+      return shadeForMet(m.met, m.total);
     case "esg":
-      return threshold(m.esg ?? 0, c.esg.min, FLOOR.esg); // no declared network = 0%
+      // No sewage data counts as 0% (same rule as the criterion itself).
+      return thresholdShade(m.esg ?? 0, c.esg.min, RAMP_FLOOR.esg);
     case "agua":
-      return threshold(m.agua, c.agua.min, FLOOR.agua);
+      return thresholdShade(m.agua, c.agua.min, RAMP_FLOOR.agua);
     case "aps":
-      return threshold(m.aps, c.aps.min, FLOOR.aps);
+      return thresholdShade(m.aps, c.aps.min, RAMP_FLOOR.aps);
     case "ideb":
-      return threshold(m.ideb, c.ideb.min, FLOOR.ideb);
+      return thresholdShade(m.ideb, c.ideb.min, RAMP_FLOOR.ideb);
   }
 }

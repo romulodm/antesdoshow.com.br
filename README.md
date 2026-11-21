@@ -4,13 +4,13 @@ Gestão municipal em dados. Quantas cidades brasileiras cumprem o básico em san
 
 O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só libera show pago pela prefeitura se a cidade cumprir, ao mesmo tempo:
 
-| Critério | Meta do PL | Fonte usada |
-|---|---|---|
-| Coleta de esgoto | ≥ 90% da população | SINISA 2024 (GTE0023 / DFE0001); lacunas com SINISA 2023 e SNIS 2022 |
-| Água potável | ≥ 90% da população | SINISA 2024 (GTA0019 / DFE0001); lacunas com SINISA 2023 e SNIS 2022 |
-| Atenção Primária | ≥ 80% de cobertura | e-Gestor APS, competência 08/2026 |
-| Ideb anos iniciais | ≥ 7,0 | INEP, Ideb 2025, rede pública |
-| Favelas | < 5% da população | IBGE, Censo 2022, SIDRA tabela 9884 (`data/fcu_pop_2022.json`) |
+| Critério           | Meta do PL         | Fonte usada                                                          |
+| ------------------ | ------------------ | -------------------------------------------------------------------- |
+| Coleta de esgoto   | ≥ 90% da população | SINISA 2024 (GTE0023 / DFE0001); lacunas com SINISA 2023 e SNIS 2022 |
+| Água potável       | ≥ 90% da população | SINISA 2024 (GTA0019 / DFE0001); lacunas com SINISA 2023 e SNIS 2022 |
+| Atenção Primária   | ≥ 80% de cobertura | e-Gestor APS, competência 08/2026                                    |
+| Ideb anos iniciais | ≥ 7,0              | INEP, Ideb 2025, rede pública                                        |
+| Favelas            | < 5% da população  | IBGE, Censo 2022, SIDRA tabela 9884 (`data/fcu_pop_2022.json`)       |
 
 ## O que o site faz
 
@@ -21,32 +21,43 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript) com export estático. O mapa é desenhado em canvas (duas camadas: preenchimento e contornos de hover/seleção), com projeção equiretangular, um `Path2D` por município e por estado, zoom animado e teste de clique por bounding box. Sem servidor nem banco: `next build` gera HTML/JS/JSON em `out/`, para Vercel, Cloudflare Pages, GitHub Pages ou qualquer hospedagem estática.
+Next.js 16 (App Router, TypeScript) com export estático e Tailwind CSS 4. O mapa é desenhado em canvas (duas camadas: preenchimento e contornos de hover/seleção), com projeção equiretangular, um `Path2D` por município e por estado, zoom animado e teste de clique por bounding box. Sem servidor nem banco: `next build` gera HTML/JS/JSON em `out/`, para Vercel, Cloudflare Pages, GitHub Pages ou qualquer hospedagem estática. Visitas contadas pelo Vercel Analytics.
+
+### Estilos
+
+- Os tokens de cor, fonte e breakpoints ficam no bloco `@theme` de `app/globals.css` e viram utilitários do Tailwind (`bg-panel`, `text-yes`, `font-display`, `xl:`...).
+- As cores do mapa (verde-folha para quem passa, escala de grafite quente para quem é barrado) ficam em `lib/colors.ts`, porque o canvas não lê CSS. As duas listas precisam andar juntas.
+- `components/ui.tsx` reúne as peças repetidas (card, pílula, grupo de botões, chip, barra), e `cn()` (`lib/cn.ts`) junta classes resolvendo conflitos do Tailwind.
+- O pouco de CSS escrito à mão em `globals.css` é o que utilitário não resolve bem: o controle deslizante, o contorno escuro dos rótulos do mapa e a numeração das propostas.
+- `npm run format` formata o código com Prettier e ordena as classes do Tailwind.
 
 ```
 app/
   layout.tsx, page.tsx, globals.css
 components/
+  ui.tsx                peças visuais compartilhadas
   ScenarioContext.tsx   cenário (critérios), reavaliação dos municípios, sincronia com a URL
-  ViewContext.tsx       Municípios/Estados e cidade selecionada
+  ViewContext.tsx       Municípios/Estados e estado/cidade aberto no mapa
+  Header.tsx, HeaderActions.tsx, ShareButton.tsx
   Scoreboard.tsx        placar
-  HeaderActions.tsx     botão "Mudar critérios" + link de volta ao PL
-  CriteriaModal.tsx     modal de edição (usa CriteriaControls.tsx)
-  CriteriaPanel.tsx     resumo do que derruba + distribuição (só leitura)
-  StateFlag.tsx         bandeira redonda do estado
-  Explorer.tsx          mapa + lista
+  CriteriaPanel.tsx     o que derruba + distribuição (só leitura)
+  CriteriaModal.tsx     modal "Mudar critérios" (usa CriteriaControls.tsx)
+  Explorer.tsx          mapa + painel da direita
   CityList.tsx          passam, por 1 critério, capitais, por estado
-  DetailPanel.tsx       painel do estado (resumo, metas, 3 maiores cidades) e da cidade
-  map/                  MapPanel (canvas), Legend, Tooltip (cidade e estado), CitySearch
+  DetailPanel.tsx       escolhe entre detail/StatePanel e detail/CityPanel
+  detail/               painéis do estado e da cidade, e o que eles compartilham
+  map/                  MapPanel (canvas e interação), MapLabels, Legend, Tooltip, CitySearch
   Editorial.tsx         texto principal (números do PL, calculados no build)
   Incentives.tsx        ferramentas de incentivo e propostas
-  Methodology.tsx, Header.tsx, ShareButton.tsx, ViewToggle.tsx
+  Methodology.tsx, Footer.tsx, StateFlag.tsx, ViewToggle.tsx
 lib/
   criteria.ts           metas do PL, faixas dos controles, ida e volta da URL
-  mapGeo.ts             geometria do mapa em canvas (Path2D, bounding boxes, enquadramento)
   municipality.ts       decodifica data/mun.json e testa cada cidade contra um cenário
-  stats.ts              agregados
-  colors.ts, constants.ts, format.ts, data.ts
+  stats.ts              agregados e médias ponderadas
+  colors.ts             paleta do mapa e cor de cada município por camada
+  mapGeo.ts             geometria do mapa (Path2D, bounding boxes, teste de clique, enquadramento)
+  mapDraw.ts            desenho das camadas do canvas e posicionamento dos rótulos
+  constants.ts, format.ts, data.ts, cn.ts
 data/
   mun.json              indicadores por município (gerado)
   municipios.csv        tabela completa (gerada)

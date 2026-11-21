@@ -11,11 +11,8 @@ export type CompactData = {
 };
 
 /**
- * Raw indicators of one municipality.
- * `fav` encodes the favela criterion:
- *   >= 0 : % of population living in favelas (0 = none mapped by IBGE)
- *   -1   : has favelas mapped, % not verified
- *   -2   : has 1-3 small favelas, treated as below 5% (estimated)
+ * Raw indicators of one municipality. Percentages are 0-100, rounded to one decimal.
+ * `esg` is null when no edition of the national sanitation system reports it.
  */
 export type MunicipalityBase = {
   id: number;
@@ -26,8 +23,11 @@ export type MunicipalityBase = {
   agua: number | null;
   aps: number | null;
   ideb: number | null;
+  /** % of the population living in favelas (IBGE, Censo 2022). */
   fav: number;
+  /** Number of favelas mapped by IBGE. */
   nfcu: number;
+  /** Lowercase, accent-free name, for search. */
   key: string;
 };
 
@@ -39,8 +39,6 @@ export type Municipality = MunicipalityBase & {
   okAps: boolean;
   okIdeb: boolean;
   okFav: boolean;
-  /** Favela % not verified while the favela criterion is on: counted as met, flagged in the UI. */
-  favPending: boolean;
   /** Enabled criteria met / enabled criteria in the scenario. */
   met: number;
   total: number;
@@ -56,8 +54,16 @@ export function decode(data: CompactData): MunicipalityBase[] {
     return i;
   };
   const I = {
-    id: idx("id"), nome: idx("nome"), uf: idx("uf"), pop: idx("pop"), esg: idx("esg"),
-    agua: idx("agua"), aps: idx("aps"), ideb: idx("ideb"), fav: idx("fav"), nfcu: idx("nfcu"),
+    id: idx("id"),
+    nome: idx("nome"),
+    uf: idx("uf"),
+    pop: idx("pop"),
+    esg: idx("esg"),
+    agua: idx("agua"),
+    aps: idx("aps"),
+    ideb: idx("ideb"),
+    fav: idx("fav"),
+    nfcu: idx("nfcu"),
   };
   const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -79,16 +85,14 @@ export function decode(data: CompactData): MunicipalityBase[] {
   });
 }
 
+/** Tests one municipality against a scenario. Missing data never meets a threshold. */
 export function evaluate(m: MunicipalityBase, c: Criteria): Municipality {
-  // A municipality with no declared sewage network counts as 0%.
+  // Without sewage data the municipality cannot show it reaches the minimum: it counts as 0%.
   const okEsg = (m.esg ?? 0) >= c.esg.min;
   const okAgua = m.agua != null && m.agua >= c.agua.min;
   const okAps = m.aps != null && m.aps >= c.aps.min;
   const okIdeb = m.ideb != null && m.ideb >= c.ideb.min;
-  const favUnverified = m.fav === -1;
-  const okFav = m.fav === 0 || m.fav === -2 || favUnverified || (m.fav > 0 && m.fav < FAVELA_MAX);
-  // Only worth flagging when the favela criterion is part of the scenario.
-  const favPending = favUnverified && c.fav.on;
+  const okFav = m.fav < FAVELA_MAX;
 
   const checks: [boolean, boolean, string][] = [
     [c.esg.on, okEsg, CRITERION_LABEL.esg],
@@ -102,7 +106,11 @@ export function evaluate(m: MunicipalityBase, c: Criteria): Municipality {
 
   return {
     ...m,
-    okEsg, okAgua, okAps, okIdeb, okFav, favPending,
+    okEsg,
+    okAgua,
+    okAps,
+    okIdeb,
+    okFav,
     met: enabled.length - missing.length,
     total: enabled.length,
     missing,
@@ -112,4 +120,14 @@ export function evaluate(m: MunicipalityBase, c: Criteria): Municipality {
 
 export function evaluateAll(ms: MunicipalityBase[], c: Criteria): Municipality[] {
   return ms.map((m) => evaluate(m, c));
+}
+
+/** Sort comparator: most populous first. */
+export function byPopulation(a: MunicipalityBase, b: MunicipalityBase): number {
+  return (b.pop ?? 0) - (a.pop ?? 0);
+}
+
+/** Total population of a list of municipalities. */
+export function populationOf(ms: MunicipalityBase[]): number {
+  return ms.reduce((sum, m) => sum + (m.pop ?? 0), 0);
 }

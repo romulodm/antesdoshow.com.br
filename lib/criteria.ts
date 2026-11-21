@@ -11,7 +11,7 @@ export type Criteria = {
   agua: { on: boolean; min: number };
   aps: { on: boolean; min: number };
   ideb: { on: boolean; min: number };
-  /** Favelas: only on/off. The % per municipality is not available for every city (see README). */
+  /** Favelas: only on/off. The bill fixes the limit at 5% of the population. */
   fav: { on: boolean };
 };
 
@@ -39,9 +39,36 @@ export type SliderSpec = {
 };
 
 export const SLIDERS: SliderSpec[] = [
-  { key: "esg", name: "Esgoto coletado", unit: "%", min: 0, max: 100, step: 5, floor: 0, note: "mínimo da população com rede de esgoto" },
-  { key: "ideb", name: "Ideb anos iniciais", unit: "", min: 3, max: 9, step: 0.1, floor: 3.5, note: "nota mínima na rede pública" },
-  { key: "agua", name: "Água potável", unit: "%", min: 0, max: 100, step: 5, floor: 30, note: "mínimo da população com rede de água" },
+  {
+    key: "esg",
+    name: "Esgoto coletado",
+    unit: "%",
+    min: 0,
+    max: 100,
+    step: 5,
+    floor: 0,
+    note: "mínimo da população com rede de esgoto",
+  },
+  {
+    key: "ideb",
+    name: "Ideb anos iniciais",
+    unit: "",
+    min: 3,
+    max: 9,
+    step: 0.1,
+    floor: 3.5,
+    note: "nota mínima na rede pública",
+  },
+  {
+    key: "agua",
+    name: "Água potável",
+    unit: "%",
+    min: 0,
+    max: 100,
+    step: 5,
+    floor: 30,
+    note: "mínimo da população com rede de água",
+  },
   { key: "aps", name: "Atenção Primária", unit: "%", min: 0, max: 100, step: 5, floor: 30, note: "cobertura mínima" },
 ];
 
@@ -54,9 +81,7 @@ export const CRITERION_LABEL: Record<CriterionKey, string> = {
 };
 
 export function formatThreshold(key: ThresholdKey, v: number): string {
-  return key === "ideb"
-    ? v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-    : `${v}%`;
+  return key === "ideb" ? v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : `${v}%`;
 }
 
 export function isDefault(c: Criteria): boolean {

@@ -20,3 +20,10 @@ export function dec1(n: number | null | undefined): string {
 export function searchKey(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
+
+/** Population in words: "11,5 milhões de habitantes", "409 mil habitantes", "8.231 habitantes". */
+export function habitantes(n: number): string {
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} milhões de habitantes`;
+  if (n >= 1e4) return `${Math.round(n / 1e3).toLocaleString(LOCALE)} mil habitantes`;
+  return `${fmt(n)} habitantes`;
+}

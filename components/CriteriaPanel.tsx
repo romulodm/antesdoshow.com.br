@@ -1,92 +1,133 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { shadeForMet } from "@/lib/colors";
-import { formatThreshold, SLIDERS, type SliderSpec } from "@/lib/criteria";
+import { formatThreshold, SLIDERS, type ThresholdKey } from "@/lib/criteria";
 import { fmt } from "@/lib/format";
 import { useScenario } from "./ScenarioContext";
+import { cardClass, CardTitle, Hint, Pill, ShareBar } from "./ui";
+
+/** One criterion: name, how many cities it knocks out, a bar and the target. */
+function CriterionRow({
+  name,
+  failing,
+  total,
+  note,
+  on,
+  worst,
+}: {
+  name: string;
+  failing: number;
+  total: number;
+  note: string;
+  on: boolean;
+  worst?: boolean;
+}) {
+  return (
+    <div className={cn("grid gap-[5px]", worst && "-mx-2 rounded-lg bg-no/10 p-2", !on && "opacity-50")}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium">
+          {name}
+          {worst && (
+            <span className="ml-1.5 inline-block rounded bg-no px-[5px] py-px align-[1px] text-[10.5px] font-semibold tracking-[0.04em] text-page uppercase">
+              o que mais derruba
+            </span>
+          )}
+        </span>
+        <b className="font-semibold text-no tabular-nums">{fmt(failing)}</b>
+      </div>
+      <ShareBar share={(failing / total) * 100} color={on ? "bg-no" : "bg-[#555]"} />
+      <small className="text-[11.5px] text-muted">{on ? note : "critério desligado"}</small>
+    </div>
+  );
+}
+
+/** Bar chart: number of municipalities by how many criteria they meet. */
+function Distribution({ counts }: { counts: number[] }) {
+  const maxCriteria = counts.length - 1;
+  const tallest = Math.max(...counts, 1);
+  const columns = { gridTemplateColumns: `repeat(${counts.length}, 1fr)` };
+
+  return (
+    <>
+      <div className="grid h-[92px] items-end gap-1" style={columns}>
+        {counts.map((n, met) => (
+          <div key={met} className="flex h-full flex-col items-center justify-end gap-[3px]">
+            <span className="text-[10.5px] text-muted tabular-nums">{fmt(n)}</span>
+            <i
+              className="block w-full rounded-t-[3px]"
+              style={{ height: `${Math.max(2, (n / tallest) * 70)}px`, background: shadeForMet(met, maxCriteria) }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 grid gap-1 text-center text-[11px] text-muted" style={columns}>
+        {counts.map((_, met) => (
+          <span key={met}>{met}</span>
+        ))}
+      </div>
+    </>
+  );
+}
 
 /** Read-only summary of the scenario: what knocks cities out, and how many criteria each one meets. */
 export function CriteriaPanel() {
   const { criteria, stats, isPL, setEditorOpen } = useScenario();
 
-  const fails: Record<SliderSpec["key"], number> = {
+  const failing: Record<ThresholdKey, number> = {
     esg: stats.failEsg,
     agua: stats.failAgua,
     aps: stats.failAps,
     ideb: stats.failIdeb,
   };
-  const worstKey = SLIDERS.filter((s) => criteria[s.key].on).sort((a, b) => fails[b.key] - fails[a.key])[0]?.key;
-
-  const dist = stats.distribution;
-  const k = dist.length - 1;
-  const dmax = Math.max(...dist, 1);
+  const worstKey = SLIDERS.filter((s) => criteria[s.key].on).sort((a, b) => failing[b.key] - failing[a.key])[0]?.key;
+  const maxCriteria = stats.distribution.length - 1;
 
   return (
-    <aside className="card" aria-labelledby="h-crit">
-      <div className="card-head">
-        <h2 id="h-crit">O que derruba</h2>
-        <button type="button" className="pill small" onClick={() => setEditorOpen(true)}>
+    <aside className={cardClass} aria-labelledby="h-crit">
+      <div className="flex items-center justify-between gap-2">
+        <CardTitle id="h-crit">O que derruba</CardTitle>
+        <Pill size="sm" onClick={() => setEditorOpen(true)}>
           Mudar
-        </button>
+        </Pill>
       </div>
-      <p className="hint">
+      <Hint>
         Cidades barradas por critério{isPL ? ", pelas metas do PL 5870/2026" : ", no seu cenário"}. Uma cidade pode cair
         em vários.
-      </p>
+      </Hint>
 
-      <div className="crit">
-        {SLIDERS.map((s) => {
-          const c = criteria[s.key];
-          const worst = s.key === worstKey;
-          return (
-            <div key={s.key} className={`crit-item${worst ? " worst" : ""}${c.on ? "" : " off"}`}>
-              <div className="crit-top ro">
-                <span>
-                  {s.name}
-                  {worst && <span className="tag">o que mais derruba</span>}
-                </span>
-                <b className="num">{fmt(fails[s.key])}</b>
-              </div>
-              <div className="crit-bar" aria-hidden="true">
-                <i style={{ width: `${(fails[s.key] / stats.total) * 100}%` }} />
-              </div>
-              <small>{c.on ? `meta: ${formatThreshold(s.key, c.min)} · ${s.note}` : "critério desligado"}</small>
-            </div>
-          );
-        })}
-        <div className={`crit-item${criteria.fav.on ? "" : " off"}`}>
-          <div className="crit-top ro">
-            <span>Favelas</span>
-            <b className="num">{fmt(stats.failFav)}</b>
-          </div>
-          <div className="crit-bar" aria-hidden="true">
-            <i style={{ width: `${(stats.failFav / stats.total) * 100}%` }} />
-          </div>
-          <small>{criteria.fav.on ? "meta: menos de 5% da população" : "critério desligado"}</small>
-        </div>
+      <div className="grid gap-3">
+        {SLIDERS.map((s) => (
+          <CriterionRow
+            key={s.key}
+            name={s.name}
+            failing={failing[s.key]}
+            total={stats.total}
+            note={`meta: ${formatThreshold(s.key, criteria[s.key].min)} · ${s.note}`}
+            on={criteria[s.key].on}
+            worst={s.key === worstKey}
+          />
+        ))}
+        <CriterionRow
+          name="Favelas"
+          failing={stats.failFav}
+          total={stats.total}
+          note="meta: menos de 5% da população"
+          on={criteria.fav.on}
+        />
       </div>
 
-      <hr className="sep" />
-      <h2>Quantos critérios cada cidade cumpre</h2>
-      <p className="hint">
-        De 0 a {k}. Só quem cumpre {k === 1 ? "o critério" : `os ${k}`} pode pagar show.
-      </p>
-      <div className="dist" style={{ gridTemplateColumns: `repeat(${dist.length}, 1fr)` }}>
-        {dist.map((v, i) => (
-          <div key={i}>
-            <span className="num">{fmt(v)}</span>
-            <i style={{ height: `${Math.max(2, (v / dmax) * 70)}px`, background: shadeForMet(i, k) }} />
-          </div>
-        ))}
-      </div>
-      <div className="dist-x" style={{ gridTemplateColumns: `repeat(${dist.length}, 1fr)` }}>
-        {dist.map((_, i) => (
-          <span key={i}>{i}</span>
-        ))}
-      </div>
+      <hr className="my-4 border-line" />
+
+      <CardTitle>Quantos critérios cada cidade cumpre</CardTitle>
+      <Hint>
+        De 0 a {maxCriteria}. Só quem cumpre {maxCriteria === 1 ? "o critério" : `os ${maxCriteria}`} pode pagar show.
+      </Hint>
+      <Distribution counts={stats.distribution} />
+
       {criteria.esg.on && stats.onlySewage > 0 && (
-        <p className="callout">
-          <b className="num">{fmt(stats.onlySewage)}</b> cidades cumprem tudo, menos o esgoto.
+        <p className="mt-3 rounded-lg bg-no/10 px-[11px] py-[9px] text-[12.5px] text-[#e6e6e3]">
+          <b className="text-no tabular-nums">{fmt(stats.onlySewage)}</b> cidades cumprem tudo, menos o esgoto.
         </p>
       )}
     </aside>

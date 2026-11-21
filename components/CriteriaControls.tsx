@@ -1,67 +1,84 @@
 "use client";
 
-import { useId } from "react";
-import { formatThreshold, PL_CRITERIA, SLIDERS, type SliderSpec } from "@/lib/criteria";
+import { cn } from "@/lib/cn";
+import { useId, type ReactNode } from "react";
+import { formatThreshold, PL_CRITERIA, SLIDERS, type SliderSpec, type ThresholdKey } from "@/lib/criteria";
 import { fmt } from "@/lib/format";
 import { useScenario } from "./ScenarioContext";
+import { ShareBar } from "./ui";
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+/** On/off switch for one criterion. */
+function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={`${on ? "Desligar" : "Ligar"} critério ${label}`}
-      className="switch"
       onClick={() => onChange(!on)}
+      className={cn(
+        "relative h-[18px] w-[30px] shrink-0 rounded-full border p-0",
+        on ? "border-yes/50 bg-yes/30" : "border-line bg-[#2a2a2e]",
+      )}
     >
-      <span />
+      <span
+        className={cn(
+          "absolute top-0.5 left-0.5 size-3 rounded-full transition-[transform,background-color] duration-150",
+          on ? "translate-x-3 bg-yes" : "bg-muted",
+        )}
+      />
     </button>
   );
 }
 
-function SliderRow({ spec, fail }: { spec: SliderSpec; fail: number }) {
+/** Switch + name + how many cities this criterion knocks out. */
+function ControlHeader({ toggle, name, failing }: { toggle: ReactNode; name: ReactNode; failing: number }) {
+  return (
+    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      {toggle}
+      <span className="font-medium">{name}</span>
+      <b className="font-semibold text-no tabular-nums" title="municípios barrados por este critério">
+        {fmt(failing)} barradas
+      </b>
+    </div>
+  );
+}
+
+function SliderControl({ spec, failing }: { spec: SliderSpec; failing: number }) {
   const { criteria, setCriteria, stats } = useScenario();
   const id = useId();
-  const c = criteria[spec.key];
-  const changed = c.min !== PL_CRITERIA[spec.key].min;
+  const current = criteria[spec.key];
+  const changedFromBill = current.min !== PL_CRITERIA[spec.key].min;
+
+  const update = (patch: Partial<typeof current>) =>
+    setCriteria((c) => ({ ...c, [spec.key]: { ...c[spec.key], ...patch } }));
 
   return (
-    <div className={`crit-item${c.on ? "" : " off"}`}>
-      <div className="crit-top">
-        <Toggle
-          on={c.on}
-          label={spec.name}
-          onChange={(on) => setCriteria((s) => ({ ...s, [spec.key]: { ...s[spec.key], on } }))}
-        />
-        <label htmlFor={id}>{spec.name}</label>
-        <b className="num" title="municípios barrados por este critério">
-          {fmt(fail)} barradas
-        </b>
-      </div>
-      <div className="slider-row">
+    <div className={cn("grid gap-[5px]", !current.on && "opacity-50")}>
+      <ControlHeader
+        toggle={<Switch on={current.on} label={spec.name} onChange={(on) => update({ on })} />}
+        name={<label htmlFor={id}>{spec.name}</label>}
+        failing={failing}
+      />
+      <div className="grid grid-cols-[1fr_46px] items-center gap-2.5">
         <input
           id={id}
           type="range"
+          className="range"
           min={spec.min}
           max={spec.max}
           step={spec.step}
-          value={c.min}
-          disabled={!c.on}
-          aria-valuetext={`${formatThreshold(spec.key, c.min)} ${spec.note}`}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            setCriteria((s) => ({ ...s, [spec.key]: { ...s[spec.key], min: Math.round(v * 10) / 10 } }));
-          }}
+          value={current.min}
+          disabled={!current.on}
+          aria-valuetext={`${formatThreshold(spec.key, current.min)} ${spec.note}`}
+          onChange={(e) => update({ min: Math.round(Number(e.target.value) * 10) / 10 })}
         />
-        <output htmlFor={id} className={`num${changed ? " changed" : ""}`}>
-          {formatThreshold(spec.key, c.min)}
+        <output htmlFor={id} className={cn("text-right font-semibold tabular-nums", changedFromBill && "text-custom")}>
+          {formatThreshold(spec.key, current.min)}
         </output>
       </div>
-      <div className="crit-bar" aria-hidden="true">
-        <i style={{ width: `${(fail / stats.total) * 100}%` }} />
-      </div>
-      <small>
+      <ShareBar share={(failing / stats.total) * 100} color={current.on ? "bg-no" : "bg-[#555]"} />
+      <small className="text-[11.5px] text-muted">
         {spec.note} · PL: {formatThreshold(spec.key, PL_CRITERIA[spec.key].min)}
       </small>
     </div>
@@ -71,7 +88,7 @@ function SliderRow({ spec, fail }: { spec: SliderSpec; fail: number }) {
 /** Sliders and switches that edit the scenario. Used inside the "Mudar critérios" dialog. */
 export function CriteriaControls() {
   const { criteria, setCriteria, stats } = useScenario();
-  const fails: Record<SliderSpec["key"], number> = {
+  const failing: Record<ThresholdKey, number> = {
     esg: stats.failEsg,
     agua: stats.failAgua,
     aps: stats.failAps,
@@ -79,17 +96,25 @@ export function CriteriaControls() {
   };
 
   return (
-    <div className="crit">
+    <div className="grid gap-3">
       {SLIDERS.map((s) => (
-        <SliderRow key={s.key} spec={s} fail={fails[s.key]} />
+        <SliderControl key={s.key} spec={s} failing={failing[s.key]} />
       ))}
-      <div className={`crit-item${criteria.fav.on ? "" : " off"}`}>
-        <div className="crit-top">
-          <Toggle on={criteria.fav.on} label="favelas" onChange={(on) => setCriteria((s) => ({ ...s, fav: { on } }))} />
-          <span>Favelas</span>
-          <b className="num">{fmt(stats.failFav)} barradas</b>
-        </div>
-        <small>
+
+      {/* Favelas: the bill fixes the limit, so only on/off. */}
+      <div className={cn("grid gap-[5px]", !criteria.fav.on && "opacity-50")}>
+        <ControlHeader
+          toggle={
+            <Switch
+              on={criteria.fav.on}
+              label="favelas"
+              onChange={(on) => setCriteria((c) => ({ ...c, fav: { on } }))}
+            />
+          }
+          name="Favelas"
+          failing={stats.failFav}
+        />
+        <small className="text-[11.5px] text-muted">
           máximo de 5% da população, fixo · {fmt(stats.withFavelas)} cidades têm favela mapeada pelo IBGE (Censo 2022)
         </small>
       </div>

@@ -1,0 +1,116 @@
+"use client";
+
+import { cn } from "@/lib/cn";
+import { useMemo } from "react";
+import { stateDe } from "@/lib/constants";
+import { formatThreshold, type ThresholdKey } from "@/lib/criteria";
+import { fmt, habitantes, pct } from "@/lib/format";
+import { byPopulation } from "@/lib/municipality";
+import { weightedMean } from "@/lib/stats";
+import { useScenario } from "../ScenarioContext";
+import { BackButton, IconButton, pillClass } from "../ui";
+import { useView } from "../ViewContext";
+import { formatIndicator, IndicatorRow, INDICATORS, MeterBar, PanelSection, PanelTitle, stateName } from "./shared";
+
+/** Side panel for an open city: verdict, each criterion against the state average. */
+export function CityPanel({ id, uf }: { id: number; uf: string }) {
+  const { municipalities, byId, applied } = useScenario();
+  const { selectState, clearFocus } = useView();
+  const m = byId.get(id);
+
+  // Rank by population inside the state and the state averages, for comparison.
+  const context = useMemo(() => {
+    const cities = municipalities.filter((x) => x.uf === uf).sort(byPopulation);
+    const stateAverage = Object.fromEntries(INDICATORS.map((ind) => [ind.key, weightedMean(cities, ind.value)]));
+    return {
+      rank: cities.findIndex((x) => x.id === id) + 1,
+      count: cities.length,
+      stateAverage: stateAverage as Record<ThresholdKey, number | null>,
+    };
+  }, [municipalities, uf, id]);
+
+  if (!m) return null;
+
+  const verdict = m.pass
+    ? `cumpre ${m.total === 1 ? "o critério" : `os ${m.total} critérios`} do cenário`
+    : `por ${m.missing.join(", ")}`;
+
+  return (
+    <>
+      <div className="mb-2 flex items-center justify-between">
+        <BackButton onClick={() => selectState(uf)}>‹ {stateName(uf)}</BackButton>
+        <IconButton aria-label="Fechar e voltar ao Brasil" onClick={clearFocus}>
+          ✕
+        </IconButton>
+      </div>
+
+      <PanelTitle
+        uf={uf}
+        title={m.nome}
+        subtitle={`${uf} · ${habitantes(m.pop ?? 0)} · ${context.rank}ª maior de ${fmt(context.count)}`}
+      />
+
+      <div className="-mx-1.5 flex-1 overflow-auto px-1.5">
+        <div className={cn("mt-3.5 grid gap-0.5 rounded-[10px] p-3", m.pass ? "bg-yes/15" : "bg-no/15")}>
+          <b className={cn("text-base", m.pass ? "text-yes" : "text-no")}>{m.pass ? "Pode pagar show" : "Barrada"}</b>
+          <span className="text-[12.5px] text-[#d0d0cd]">{verdict}</span>
+        </div>
+
+        <PanelSection title="Critérios">
+          {INDICATORS.map((ind) => {
+            const target = applied[ind.key];
+            const meets = ind.meets(m);
+            const shown = ind.key === "esg" && m.esg == null ? "sem dado" : formatIndicator(ind.key, ind.value(m));
+            return (
+              <IndicatorRow
+                key={ind.key}
+                off={!target.on}
+                label={
+                  <>
+                    {ind.label}{" "}
+                    <em className="ml-1 text-[11.5px] text-muted not-italic">
+                      meta {formatThreshold(ind.key, target.min)}
+                    </em>
+                  </>
+                }
+                value={shown}
+                valueClass={target.on ? (meets ? "text-yes" : "text-no") : undefined}
+              >
+                <MeterBar value={ind.value(m)} min={target.min} scale={ind.scale} meets={meets} on={target.on} />
+                <small className="text-[11.5px] text-muted tabular-nums">
+                  média {stateDe(uf)}: {formatIndicator(ind.key, context.stateAverage[ind.key])}
+                  {!target.on && " · critério desligado"}
+                </small>
+              </IndicatorRow>
+            );
+          })}
+
+          <IndicatorRow
+            off={!applied.fav.on}
+            label={
+              <>
+                Favelas <em className="ml-1 text-[11.5px] text-muted not-italic">máx. 5%</em>
+              </>
+            }
+            value={pct(m.fav)}
+            valueClass={applied.fav.on ? (m.okFav ? "text-yes" : "text-no") : undefined}
+          >
+            <small className="text-[11.5px] text-muted">
+              {m.nfcu === 0
+                ? "nenhuma favela mapeada pelo IBGE"
+                : `${fmt(m.nfcu)} favela${m.nfcu > 1 ? "s" : ""} mapeada${m.nfcu > 1 ? "s" : ""} pelo IBGE (Censo 2022)`}
+            </small>
+          </IndicatorRow>
+        </PanelSection>
+
+        <button
+          type="button"
+          onClick={() => selectState(uf)}
+          className={pillClass("md", "mt-1.5 mb-1 w-full justify-center py-[9px]")}
+        >
+          Ver o estado {stateDe(uf)}
+        </button>
+      </div>
+    </>
+  );
+}

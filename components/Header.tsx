@@ -1,30 +1,51 @@
-import { ShareButton } from "./ShareButton";
+import { cn } from "@/lib/cn";
 import { HeaderActions } from "./HeaderActions";
+import { ShareButton } from "./ShareButton";
+import { pillClass } from "./ui";
 
+/** Funnel icon used as the site logo. */
 export function BrandMark({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
       <path d="M3 4h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
 }
 
+export function Brand({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-2 text-[17px] font-semibold tracking-[-0.01em] whitespace-nowrap",
+        className,
+      )}
+    >
+      <BrandMark />
+      responsabilidade gerencial
+    </div>
+  );
+}
+
 export function Header() {
   return (
-    <header className="top">
-      <div className="brand">
-        <BrandMark />
-        responsabilidade gerencial
+    // On phones the actions wrap to a second row under the brand.
+    <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line px-[18px] py-2.5">
+      <Brand />
+      <HeaderActions className="order-last w-full sm:order-none sm:w-auto" />
+
+      <div className="mx-auto hidden text-center text-[12.5px] whitespace-nowrap text-muted 2xl:block">
+        <b className="font-semibold text-ink">PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
       </div>
-      <HeaderActions />
-      <div className="pl">
-        <b>PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
-      </div>
-      <nav className="nav" aria-label="Seções">
-        <a className="pill" href="#gestao">Gestão</a>
-        <a className="pill" href="#metodologia">Metodologia</a>
+
+      <nav aria-label="Seções" className="ml-auto hidden gap-1.5 lg:flex 2xl:ml-0">
+        <a className={pillClass()} href="#gestao">
+          Gestão
+        </a>
+        <a className={pillClass()} href="#metodologia">
+          Metodologia
+        </a>
       </nav>
-      <ShareButton />
+      <ShareButton className="ml-auto lg:ml-0" />
     </header>
   );
 }

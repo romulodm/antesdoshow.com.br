@@ -40,7 +40,9 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const back = useCallback(() => {
-    setFocus((f) => (f.cityId != null ? { uf: f.uf, cityId: null, nonce: Date.now() } : { ...EMPTY, nonce: Date.now() }));
+    setFocus((f) =>
+      f.cityId != null ? { uf: f.uf, cityId: null, nonce: Date.now() } : { ...EMPTY, nonce: Date.now() },
+    );
   }, []);
 
   const clearFocus = useCallback(() => setFocus({ ...EMPTY, nonce: Date.now() }), []);

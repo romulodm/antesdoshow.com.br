@@ -1,6 +1,7 @@
 import { dec1, fmt } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
+import { Hint, Kicker } from "./ui";
 
 type Tool = {
   area: string;
@@ -11,6 +12,26 @@ type Tool = {
   source: { label: string; href: string };
 };
 
+/** One existing incentive: area, name, headline figure, explanation and source. */
+function ToolCard({ tool: t }: { tool: Tool }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-[14px] border border-line bg-panel p-4">
+      <div className="text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">{t.area}</div>
+      <h3 className="text-base font-semibold">{t.name}</h3>
+      <div className="flex items-baseline gap-2 border-y border-line py-2">
+        <b className="text-[28px] font-bold tracking-[-0.02em] whitespace-nowrap text-yes tabular-nums">{t.figure}</b>
+        <span className="text-[12.5px] leading-[1.3] text-muted">{t.figureLabel}</span>
+      </div>
+      <p className="flex-1 text-sm leading-[1.55] text-[#d0d0cd]">{t.body}</p>
+      <a className="text-xs text-muted" href={t.source.href} target="_blank" rel="noreferrer">
+        Fonte: {t.source.label}
+      </a>
+    </div>
+  );
+}
+
+const SOBRAL = 2312908;
+
 /**
  * Policy section: what already rewards good municipal management in Brazil,
  * and what a "responsabilidade gerencial" law could borrow from it.
@@ -18,7 +39,7 @@ type Tool = {
 export function Incentives({ stats, municipalities }: { stats: Stats; municipalities: Municipality[] }) {
   const ce = municipalities.filter((m) => m.uf === "CE");
   const ceIdeb = ce.filter((m) => m.okIdeb).length;
-  const sobral = municipalities.find((m) => m.id === 2312908);
+  const sobral = municipalities.find((m) => m.id === SOBRAL);
 
   const tools: Tool[] = [
     {
@@ -26,8 +47,8 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       name: "ICMS Educacional do Ceará (2007)",
       body: (
         <>
-          Desde a Lei estadual 14.023/2007, 18% da cota-parte do ICMS dos municípios cearenses é dividida pelo Índice
-          de Qualidade Educacional, que mede aprovação do 1º ao 5º ano e as notas dos alunos do 2º e do 5º ano. Prefeito
+          Desde a Lei estadual 14.023/2007, 18% da cota-parte do ICMS dos municípios cearenses é dividida pelo Índice de
+          Qualidade Educacional, que mede aprovação do 1º ao 5º ano e as notas dos alunos do 2º e do 5º ano. Prefeito
           que melhora a alfabetização recebe mais dinheiro. Hoje {ceIdeb} dos {ce.length} municípios do Ceará passam de
           Ideb 7,0{sobral ? `, e Sobral chega a ${dec1(sobral.ideb)}` : ""}.
         </>
@@ -51,7 +72,10 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       ),
       figure: "10 p.p.",
       figureLabel: "do ICMS municipal atrelados a aprendizagem em todo o país",
-      source: { label: "Emenda Constitucional 108/2020", href: "https://www.planalto.gov.br/ccivil_03/constituicao/Emendas/Emc/emc108.htm" },
+      source: {
+        label: "Emenda Constitucional 108/2020",
+        href: "https://www.planalto.gov.br/ccivil_03/constituicao/Emendas/Emc/emc108.htm",
+      },
     },
     {
       area: "Educação",
@@ -77,7 +101,8 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
         <>
           A Portaria GM/MS 3.493/2024 dividiu o repasse federal da Atenção Primária em três partes: um valor fixo por
           equipe, um componente de vínculo e acompanhamento do território e um componente de qualidade, que paga mais a
-          quem tem melhores indicadores. Atenção Primária é o critério do PL em que menos cidades falham: {fmt(stats.failAps)}.
+          quem tem melhores indicadores. Atenção Primária é o critério do PL em que menos cidades falham:{" "}
+          {fmt(stats.failAps)}.
         </>
       ),
       figure: "3",
@@ -122,8 +147,8 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       title: "Premiar quem melhora, não só quem já chegou",
       body: (
         <>
-          Com metas fixas, uma cidade que saiu de 30% para 70% de esgoto coletado é tratada igual a uma que não fez nada.
-          A regra deveria olhar também a evolução ano a ano, como o VAAR faz na educação.
+          Com metas fixas, uma cidade que saiu de 30% para 70% de esgoto coletado é tratada igual a uma que não fez
+          nada. A regra deveria olhar também a evolução ano a ano, como o VAAR faz na educação.
         </>
       ),
     },
@@ -131,8 +156,8 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       title: "Teto proporcional em vez de proibição",
       body: (
         <>
-          Limitar festas a uma fração da receita corrente líquida, mais apertada quanto pior o saneamento. O alerta de 3%
-          do TCE-PE é um ponto de partida que já existe.
+          Limitar festas a uma fração da receita corrente líquida, mais apertada quanto pior o saneamento. O alerta de
+          3% do TCE-PE é um ponto de partida que já existe.
         </>
       ),
     },
@@ -140,9 +165,9 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       title: "Um ICMS do Saneamento",
       body: (
         <>
-          Repetir no esgoto a fórmula que funcionou no Ceará com a educação: parte da cota-parte do ICMS distribuída pela
-          evolução da coleta e do tratamento. {fmt(stats.onlySewage)} cidades já cumprem todos os outros critérios e só
-          precisam desse empurrão.
+          Repetir no esgoto a fórmula que funcionou no Ceará com a educação: parte da cota-parte do ICMS distribuída
+          pela evolução da coleta e do tratamento. {fmt(stats.onlySewage)} cidades já cumprem todos os outros critérios
+          e só precisam desse empurrão.
         </>
       ),
     },
@@ -167,42 +192,36 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
   ];
 
   return (
-    <section className="policy" id="gestao" aria-labelledby="h-policy">
-      <div className="policy-intro">
-        <div className="kicker">Responsabilidade gerencial</div>
-        <h2 id="h-policy">Proibir show não conserta cano. Incentivo conserta.</h2>
-        <p>
-          O PL 5870/2026 funciona como castigo: quem não chegou lá fica sem festa. Só que o Brasil já tem ferramentas
-          que premiam resultado, e elas funcionaram. O Ceará amarrou dinheiro à alfabetização em 2007 e virou referência
-          nacional em Ideb. Ninguém fez o mesmo com o esgoto.
-        </p>
-      </div>
+    <section id="gestao" aria-labelledby="h-policy" className="mx-auto mt-14 max-w-[1180px] px-[18px]">
+      <Kicker tone="yes">Responsabilidade gerencial</Kicker>
+      <h2
+        id="h-policy"
+        className="mb-4 font-display text-[clamp(26px,3.2vw,40px)] leading-[1.1] font-semibold tracking-[-0.02em] text-balance"
+      >
+        Proibir show não conserta cano. Incentivo conserta.
+      </h2>
+      <p className="max-w-[68ch] text-[17px] leading-[1.6] text-body">
+        O PL 5870/2026 funciona como castigo: quem não chegou lá fica sem festa. Só que o Brasil já tem ferramentas que
+        premiam resultado, e elas funcionaram. O Ceará amarrou dinheiro à alfabetização em 2007 e virou referência
+        nacional em Ideb. Ninguém fez o mesmo com o esgoto.
+      </p>
 
-      <div className="tools">
+      <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {tools.map((t) => (
-          <div className="tool" key={t.name}>
-            <div className="tool-area">{t.area}</div>
-            <h3>{t.name}</h3>
-            <div className="tool-fig">
-              <b className="num">{t.figure}</b>
-              <span>{t.figureLabel}</span>
-            </div>
-            <p>{t.body}</p>
-            <a className="tool-src" href={t.source.href} target="_blank" rel="noreferrer">
-              Fonte: {t.source.label}
-            </a>
-          </div>
+          <ToolCard key={t.name} tool={t} />
         ))}
       </div>
 
-      <div className="proposals">
-        <h2>O que uma lei de responsabilidade gerencial poderia ter</h2>
-        <p className="hint">Propostas deste site, a partir dos dados acima.</p>
-        <ol>
+      <div className="mt-11">
+        <h2 className="mb-1 font-display text-[clamp(22px,2.6vw,32px)] leading-[1.1] font-semibold tracking-[-0.02em] text-balance">
+          O que uma lei de responsabilidade gerencial poderia ter
+        </h2>
+        <Hint>Propostas deste site, a partir dos dados acima.</Hint>
+        <ol className="numbered mt-[18px] grid list-none grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3 p-0">
           {proposals.map((p) => (
-            <li key={p.title}>
-              <h3>{p.title}</h3>
-              <p>{p.body}</p>
+            <li key={p.title} className="border-l-[3px] border-yes py-1 pl-4">
+              <h3 className="my-1.5 text-base font-semibold">{p.title}</h3>
+              <p className="text-[14.5px] leading-[1.55] text-[#d0d0cd]">{p.body}</p>
             </li>
           ))}
         </ol>

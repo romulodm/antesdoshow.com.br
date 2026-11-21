@@ -66,7 +66,16 @@ export function ScenarioProvider({ data, children }: { data: CompactData; childr
 
   const value = useMemo<Ctx>(
     () => ({
-      criteria, applied, setCriteria, reset, isPL: isDefault(criteria), municipalities, byId, stats, editorOpen, setEditorOpen,
+      criteria,
+      applied,
+      setCriteria,
+      reset,
+      isPL: isDefault(criteria),
+      municipalities,
+      byId,
+      stats,
+      editorOpen,
+      setEditorOpen,
     }),
     [criteria, applied, setCriteria, reset, municipalities, byId, stats, editorOpen],
   );

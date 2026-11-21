@@ -57,7 +57,10 @@ function addGeometry(path: Path2D, g: Geometry, box: BBox): [number, number] {
   let best = { area: -1, cx: 0, cy: 0 };
   for (const poly of polygonsOf(g)) {
     poly.forEach((ring, ri) => {
-      let a = 0, cx = 0, cy = 0;
+      // Shoelace formula: signed area and centroid of the ring.
+      let a = 0;
+      let cx = 0;
+      let cy = 0;
       ring.forEach(([lon, lat], i) => {
         const [x, y] = project(lon, lat);
         if (i === 0) path.moveTo(x, y);
@@ -70,7 +73,8 @@ function addGeometry(path: Path2D, g: Geometry, box: BBox): [number, number] {
         cy += (y + ny) * cross;
       });
       path.closePath();
-      if (ri === 0 && Math.abs(a) > best.area && a !== 0) best = { area: Math.abs(a), cx: cx / (3 * a), cy: cy / (3 * a) };
+      if (ri === 0 && Math.abs(a) > best.area && a !== 0)
+        best = { area: Math.abs(a), cx: cx / (3 * a), cy: cy / (3 * a) };
     });
   }
   return best.area > 0 ? [best.cx, best.cy] : [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
@@ -122,6 +126,26 @@ export function buildGeo(topo: MunTopology): GeoData {
     bbox: all,
   };
 }
+
+/* ---------- hit testing ---------- */
+
+function inBox([x0, y0, x1, y1]: BBox, x: number, y: number): boolean {
+  return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
+
+/** State under a point (base units). `ctx` is any 2D context, used only for isPointInPath. */
+export function stateAt(geo: GeoData, ctx: CanvasRenderingContext2D, x: number, y: number): string | null {
+  const hit = geo.states.find((st) => inBox(st.bbox, x, y) && ctx.isPointInPath(st.path, x, y));
+  return hit?.uf ?? null;
+}
+
+/** Municipality of state `uf` under a point (base units). */
+export function cityAt(geo: GeoData, ctx: CanvasRenderingContext2D, x: number, y: number, uf: string): number | null {
+  const hit = geo.munsByUf.get(uf)?.find((m) => inBox(m.bbox, x, y) && ctx.isPointInPath(m.path, x, y));
+  return hit?.id ?? null;
+}
+
+/* ---------- view transform ---------- */
 
 /** Screen transform: screen = base * k + t. */
 export type ViewT = { k: number; tx: number; ty: number };

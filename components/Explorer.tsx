@@ -5,7 +5,7 @@ import { DetailPanel } from "./DetailPanel";
 import { MapPanel } from "./map/MapPanel";
 import { useView } from "./ViewContext";
 
-/** Client half of the dashboard: the map, and on the right either the city list or the open state/city. */
+/** The map, and on its right either the city list or the panel of the open state/city. */
 export function Explorer() {
   const { focus } = useView();
   return (

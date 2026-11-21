@@ -1,17 +1,15 @@
 "use client";
 
-import { useView } from "./ViewContext";
+import { ToggleGroup } from "./ui";
+import { useView, type View } from "./ViewContext";
 
+const OPTIONS: { id: View; label: string }[] = [
+  { id: "mun", label: "Municípios" },
+  { id: "uf", label: "Estados" },
+];
+
+/** Switches the side list between municipalities and states. */
 export function ViewToggle() {
   const { view, setView } = useView();
-  return (
-    <div className="seg" role="group" aria-label="Recorte">
-      <button type="button" aria-pressed={view === "mun"} onClick={() => setView("mun")}>
-        Municípios
-      </button>
-      <button type="button" aria-pressed={view === "uf"} onClick={() => setView("uf")}>
-        Estados
-      </button>
-    </div>
-  );
+  return <ToggleGroup label="Recorte" variant="boxed" options={OPTIONS} value={view} onChange={setView} />;
 }

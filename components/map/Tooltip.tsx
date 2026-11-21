@@ -1,94 +1,159 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { STATE_NAME } from "@/lib/constants";
 import { formatThreshold, type Criteria } from "@/lib/criteria";
 import { dec1, fmt, pct } from "@/lib/format";
-import type { Municipality } from "@/lib/municipality";
+import { populationOf, type Municipality } from "@/lib/municipality";
 import { StateFlag } from "../StateFlag";
+import { StatusDot } from "../ui";
 
 export type TipState =
-  | { kind: "city"; id: number; x: number; y: number; pinned: boolean }
-  | { kind: "state"; uf: string; x: number; y: number; pinned: boolean }
-  | null;
+  { kind: "city"; id: number; x: number; y: number } | { kind: "state"; uf: string; x: number; y: number } | null;
 
-/** Keeps a floating card inside the viewport. */
+const OFFSET = 16;
+const MARGIN = 8;
+
+/** Places a floating card next to the pointer, flipping it to stay inside the viewport. */
 function usePlacement(tip: TipState) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+
   useLayoutEffect(() => {
     if (!tip || !ref.current) return;
     const { offsetWidth: w, offsetHeight: h } = ref.current;
-    let left = tip.x + 16;
-    let top = tip.y + 16;
-    if (left + w > window.innerWidth - 8) left = tip.x - w - 16;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
-    setPos({ left: Math.max(8, left), top });
+    let left = tip.x + OFFSET;
+    let top = tip.y + OFFSET;
+    if (left + w > window.innerWidth - MARGIN) left = tip.x - w - OFFSET;
+    if (top + h > window.innerHeight - MARGIN) top = Math.max(MARGIN, window.innerHeight - h - MARGIN);
+    setPos({ left: Math.max(MARGIN, left), top });
   }, [tip]);
-  const style = tip ? { left: pos?.left ?? tip.x + 16, top: pos?.top ?? tip.y + 16 } : undefined;
+
+  const style = tip ? { left: pos?.left ?? tip.x + OFFSET, top: pos?.top ?? tip.y + OFFSET } : undefined;
   return { ref, style };
 }
 
-function favela(m: Municipality): string {
-  if (m.fav === 0) return "0%";
-  if (m.fav === -2) return "< 5%";
-  if (m.fav === -1) return "a conferir";
-  return pct(m.fav);
-}
-
-function Row(p: { label: string; meta: string; value: string; ok: boolean; on: boolean; unknown?: boolean }) {
-  const cls = !p.on || p.unknown ? "ok na" : p.ok ? "ok" : "x";
-  const mark = !p.on ? "–" : p.unknown ? "?" : p.ok ? "✓" : "✕";
-  const title = !p.on ? "não conta neste cenário" : p.unknown ? "não verificado" : p.ok ? "cumpre" : "não cumpre";
+function TooltipCard({
+  tipRef,
+  style,
+  children,
+}: {
+  tipRef: React.RefObject<HTMLDivElement | null>;
+  style?: React.CSSProperties;
+  children: ReactNode;
+}) {
   return (
-    <div className={`tip-row${p.on ? "" : " off"}`}>
-      <span className="k">
-        {p.label} <em>{p.on ? p.meta : "desligado"}</em>
-      </span>
-      <span className="v num">{p.value}</span>
-      <span className={cls} aria-label={title} title={title}>
-        {mark}
-      </span>
+    <div
+      ref={tipRef}
+      role="tooltip"
+      style={style}
+      className="pointer-events-none fixed z-20 w-[280px] rounded-xl border border-[#303036] bg-[#161618] p-3 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+    >
+      {children}
     </div>
   );
 }
 
-/** Floating city card, in the style of an election-night county tooltip. */
-export function Tooltip({ tip, city, criteria }: { tip: TipState; city: Municipality | null; criteria: Criteria }) {
+function TooltipHeader({ uf, title, subtitle }: { uf: string; title: string; subtitle: string }) {
+  return (
+    <div className="mb-2.5 flex items-center gap-2.5">
+      <StateFlag uf={uf} size={30} />
+      <div>
+        <b className="block text-[15px] leading-tight">{title}</b>
+        <small className="text-muted tabular-nums">{subtitle}</small>
+      </div>
+    </div>
+  );
+}
+
+/** One criterion line: name and target, the city's value, and a ✓ / ✕ / – mark. */
+function CriterionLine({
+  label,
+  target,
+  value,
+  meets,
+  on,
+}: {
+  label: string;
+  target: string;
+  value: string;
+  meets: boolean;
+  on: boolean;
+}) {
+  const status = !on ? "não conta neste cenário" : meets ? "cumpre" : "não cumpre";
+  return (
+    <div className="grid grid-cols-[1fr_auto_20px] items-center gap-2 text-[12.5px]">
+      <span className="text-muted">
+        {label} <em className="text-[11px] text-[#6a6a70] not-italic">{on ? target : "desligado"}</em>
+      </span>
+      <span className={cn("font-semibold tabular-nums", !on && "text-muted line-through")}>{value}</span>
+      <StatusDot tone={!on ? "neutral" : meets ? "yes" : "no"} label={status}>
+        {!on ? "–" : meets ? "✓" : "✕"}
+      </StatusDot>
+    </div>
+  );
+}
+
+function Footer({ tone, children }: { tone: "yes" | "no" | "neutral"; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "mt-2.5 border-t border-line pt-[9px] text-[12.5px]",
+        tone === "yes" && "font-semibold text-yes",
+        tone === "no" && "font-semibold text-no",
+        tone === "neutral" && "font-medium text-muted",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Hover card for a municipality, in the style of an election-night county tooltip. */
+export function Tooltip({ tip, city, criteria: c }: { tip: TipState; city: Municipality | null; criteria: Criteria }) {
   const { ref, style } = usePlacement(tip);
   if (!tip || !city) return null;
   const m = city;
-  const c = criteria;
 
   return (
-    <div
-      ref={ref}
-      className={`tip${tip.pinned ? " pinned" : ""}`}
-      role="tooltip"
-      style={style}
-    >
-      <div className="tip-h">
-        <StateFlag uf={m.uf} size={30} />
-        <div>
-          <b>{m.nome}</b>
-          <small className="num">{fmt(m.pop)} habitantes</small>
-        </div>
+    <TooltipCard tipRef={ref} style={style}>
+      <TooltipHeader uf={m.uf} title={m.nome} subtitle={`${fmt(m.pop)} habitantes`} />
+      <div className="grid gap-1.5">
+        <CriterionLine
+          label="Esgoto"
+          target={`≥ ${formatThreshold("esg", c.esg.min)}`}
+          value={m.esg == null ? "sem dado" : pct(m.esg)}
+          meets={m.okEsg}
+          on={c.esg.on}
+        />
+        <CriterionLine
+          label="Água"
+          target={`≥ ${formatThreshold("agua", c.agua.min)}`}
+          value={pct(m.agua)}
+          meets={m.okAgua}
+          on={c.agua.on}
+        />
+        <CriterionLine
+          label="Atenção Primária"
+          target={`≥ ${formatThreshold("aps", c.aps.min)}`}
+          value={pct(m.aps)}
+          meets={m.okAps}
+          on={c.aps.on}
+        />
+        <CriterionLine
+          label="Ideb"
+          target={`≥ ${formatThreshold("ideb", c.ideb.min)}`}
+          value={dec1(m.ideb)}
+          meets={m.okIdeb}
+          on={c.ideb.on}
+        />
+        <CriterionLine label="Favelas" target="< 5%" value={pct(m.fav)} meets={m.okFav} on={c.fav.on} />
       </div>
-      <div className="tip-rows">
-        <Row label="Esgoto" meta={`≥ ${formatThreshold("esg", c.esg.min)}`} value={m.esg == null ? "sem rede" : pct(m.esg)} ok={m.okEsg} on={c.esg.on} />
-        <Row label="Água" meta={`≥ ${formatThreshold("agua", c.agua.min)}`} value={pct(m.agua)} ok={m.okAgua} on={c.agua.on} />
-        <Row label="Atenção Primária" meta={`≥ ${formatThreshold("aps", c.aps.min)}`} value={pct(m.aps)} ok={m.okAps} on={c.aps.on} />
-        <Row label="Ideb" meta={`≥ ${formatThreshold("ideb", c.ideb.min)}`} value={dec1(m.ideb)} ok={m.okIdeb} on={c.ideb.on} />
-        <Row label="Favelas" meta="< 5%" value={favela(m)} ok={m.okFav} on={c.fav.on} unknown={m.fav === -1} />
-      </div>
-      <div className={`tip-f ${m.pass ? "yes" : "no"}`}>
-        {m.pass
-          ? m.favPending
-            ? "Passa, se as favelas forem menos de 5%"
-            : "Pode pagar show"
-          : `Barrada por: ${m.missing.join(", ")}`}
-      </div>
-    </div>
+      <Footer tone={m.pass ? "yes" : "no"}>
+        {m.pass ? "Pode pagar show" : `Barrada por: ${m.missing.join(", ")}`}
+      </Footer>
+    </TooltipCard>
   );
 }
 
@@ -96,48 +161,55 @@ export function Tooltip({ tip, city, criteria }: { tip: TipState; city: Municipa
 export function StateTooltip({ tip, municipalities }: { tip: TipState; municipalities: Municipality[] }) {
   const { ref, style } = usePlacement(tip);
   const uf = tip?.kind === "state" ? tip.uf : null;
-  const s = useMemo(() => {
+
+  const summary = useMemo(() => {
     if (!uf) return null;
-    const ms = municipalities.filter((m) => m.uf === uf);
-    const pop = ms.reduce((n, m) => n + (m.pop ?? 0), 0);
-    const pass = ms.filter((m) => m.pass);
-    const popPass = pass.reduce((n, m) => n + (m.pop ?? 0), 0);
-    const counts = new Map<string, number>();
-    for (const m of ms) for (const k of m.missing) counts.set(k, (counts.get(k) ?? 0) + 1);
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
-    return { n: ms.length, pop, pass: pass.length, popPass, top };
+    const cities = municipalities.filter((m) => m.uf === uf);
+    const passing = cities.filter((m) => m.pass);
+    // The two criteria that knock out the most cities in this state.
+    const failures = new Map<string, number>();
+    for (const m of cities) for (const k of m.missing) failures.set(k, (failures.get(k) ?? 0) + 1);
+    const topFailures = [...failures.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+    return {
+      count: cities.length,
+      pop: populationOf(cities),
+      passing: passing.length,
+      popPassing: populationOf(passing),
+      topFailures,
+    };
   }, [uf, municipalities]);
 
-  if (!tip || !uf || !s) return null;
+  if (!tip || !uf || !summary) return null;
+  const s = summary;
+
   return (
-    <div ref={ref} className="tip" role="tooltip" style={style}>
-      <div className="tip-h">
-        <StateFlag uf={uf} size={30} />
-        <div>
-          <b>{STATE_NAME[uf]}</b>
-          <small className="num">
-            {fmt(s.n)} municípios · {fmt(s.pop)} hab.
-          </small>
-        </div>
-      </div>
-      <div className="tip-big">
-        <b className={`num ${s.pass > 0 ? "g" : "r"}`}>{fmt(s.pass)}</b>
-        <span>
-          {s.pass === 1 ? "cidade pode" : "cidades podem"} pagar show
-          {s.pass > 0 && ` · ${pct((s.popPass / s.pop) * 100)} da população`}
+    <TooltipCard tipRef={ref} style={style}>
+      <TooltipHeader uf={uf} title={STATE_NAME[uf]} subtitle={`${fmt(s.count)} municípios · ${fmt(s.pop)} hab.`} />
+      <div className="flex items-baseline gap-2 pt-1.5 pb-0.5">
+        <b
+          className={cn(
+            "text-[28px] font-bold tracking-[-0.02em] tabular-nums",
+            s.passing > 0 ? "text-yes" : "text-no",
+          )}
+        >
+          {fmt(s.passing)}
+        </b>
+        <span className="text-[12.5px] text-muted">
+          {s.passing === 1 ? "cidade pode" : "cidades podem"} pagar show
+          {s.passing > 0 && ` · ${pct((s.popPassing / s.pop) * 100)} da população`}
         </span>
       </div>
-      {s.top.length > 0 && (
-        <div className="tip-s">
-          <span className="k">O que mais barra</span>
-          {s.top.map(([k, v]) => (
-            <span key={k} className="num">
-              {k} <b>{fmt(v)}</b>
+      {s.topFailures.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-xs text-muted">
+          <span className="w-full text-[11px] tracking-[0.05em] uppercase">O que mais barra</span>
+          {s.topFailures.map(([criterion, n]) => (
+            <span key={criterion} className="tabular-nums">
+              {criterion} <b className="text-no">{fmt(n)}</b>
             </span>
           ))}
         </div>
       )}
-      <div className="tip-f muted">Clique para abrir o estado</div>
-    </div>
+      <Footer tone="neutral">Clique para abrir o estado</Footer>
+    </TooltipCard>
   );
 }
