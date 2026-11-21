@@ -1,5 +1,5 @@
 import { ShareButton } from "./ShareButton";
-import { ViewToggle } from "./ViewToggle";
+import { HeaderActions } from "./HeaderActions";
 
 export function Header() {
   return (
@@ -10,9 +10,9 @@ export function Header() {
         </svg>
         responsabilidade gerencial
       </div>
-      <ViewToggle />
+      <HeaderActions />
       <div className="pl">
-        <b>PL 5870/2026</b> · Kim Kataguiri (Missão-SP) · apresentado em 17/11/2026
+        <b>PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
       </div>
       <nav className="nav" aria-label="Seções">
         <a className="pill" href="#gestao">Gestão</a>

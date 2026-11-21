@@ -5,7 +5,7 @@ import { fmt, pct } from "@/lib/format";
 import { useScenario } from "./ScenarioContext";
 
 export function Scoreboard() {
-  const { stats, isPL, criteria, reset } = useScenario();
+  const { stats, isPL, criteria } = useScenario();
   const { total, pass, popPass, passFavPending } = stats;
   const fail = total - pass;
   const passShare = (pass / total) * 100;
@@ -76,11 +76,7 @@ export function Scoreboard() {
         <span>
           {isPL ? "Critérios do PL 5870/2026: " : "Cenário personalizado: "}
           {active.length ? active.join(" · ") : "nenhum critério ligado"}
-          {!isPL && (
-            <button type="button" className="linkbtn" onClick={reset}>
-              Voltar ao PL
-            </button>
-          )}
+
         </span>
         <span>
           {passFavPending > 0 ? (

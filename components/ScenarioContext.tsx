@@ -26,6 +26,9 @@ type Ctx = {
   municipalities: Municipality[];
   byId: Map<number, Municipality>;
   stats: Stats;
+  /** The "Mudar critérios" dialog. */
+  editorOpen: boolean;
+  setEditorOpen: (open: boolean) => void;
 };
 
 const ScenarioContext = createContext<Ctx | null>(null);
@@ -37,6 +40,7 @@ const ScenarioContext = createContext<Ctx | null>(null);
 export function ScenarioProvider({ data, children }: { data: CompactData; children: ReactNode }) {
   const base = useMemo(() => decode(data), [data]);
   const [criteria, setState] = useState<Criteria>(PL_CRITERIA);
+  const [editorOpen, setEditorOpen] = useState(false);
   const hydrated = useRef(false);
 
   // Read a shared scenario from the URL once, on the client.
@@ -61,8 +65,10 @@ export function ScenarioProvider({ data, children }: { data: CompactData; childr
   const reset = useCallback(() => setState(PL_CRITERIA), []);
 
   const value = useMemo<Ctx>(
-    () => ({ criteria, applied, setCriteria, reset, isPL: isDefault(criteria), municipalities, byId, stats }),
-    [criteria, applied, setCriteria, reset, municipalities, byId, stats],
+    () => ({
+      criteria, applied, setCriteria, reset, isPL: isDefault(criteria), municipalities, byId, stats, editorOpen, setEditorOpen,
+    }),
+    [criteria, applied, setCriteria, reset, municipalities, byId, stats, editorOpen],
   );
   return <ScenarioContext.Provider value={value}>{children}</ScenarioContext.Provider>;
 }

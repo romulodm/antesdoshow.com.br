@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CriteriaModal } from "@/components/CriteriaModal";
 import { CriteriaPanel } from "@/components/CriteriaPanel";
 import { Editorial } from "@/components/Editorial";
 import { Explorer } from "@/components/Explorer";
@@ -35,8 +36,9 @@ export default function Page() {
         <Methodology stats={plStats} />
         <footer>
           <span>Dados: {DATA_EDITIONS}</span>
-          <span>Malha municipal: IBGE</span>
+          <span>Malha municipal: IBGE · Bandeiras: Pierre Lapalu (CC0)</span>
         </footer>
+        <CriteriaModal />
       </ScenarioProvider>
     </ViewProvider>
   );

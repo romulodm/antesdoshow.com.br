@@ -16,7 +16,7 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 
 - **Placar e mapa** dos 5.571 municípios pelos critérios do PL: só **90** passam (1,5% da população). Nenhum no Norte, nenhum no Nordeste, nenhuma capital.
 - **Mapa navegável:** passar o mouse contorna o estado em branco; clicar abre o estado (os outros escurecem), mostra as maiores cidades no mapa e o painel do estado à direita, com as 3 maiores cidades. Dentro do estado, cada município tem hover e clique, que abre o painel da cidade. `Esc` volta um nível.
-- **Critérios ajustáveis:** cada meta tem um controle deslizante e pode ser desligada. Placar, mapa, distribuição e listas se recalculam no navegador. O cenário vai para a URL (`?esg=60&off=ideb,fav`), então o link compartilha a simulação.
+- **Critérios ajustáveis:** o botão "Mudar critérios", no topo, abre um modal em que cada meta tem um controle deslizante e pode ser desligada; o link "Voltar aos critérios do PL 5870/2026" restaura as metas do projeto. Placar, mapa, distribuição e listas se recalculam no navegador. O cenário vai para a URL (`?esg=60&off=ideb,fav`), então o link compartilha a simulação.
 - **Texto e propostas:** o esgoto é o que mais derruba (5.097 cidades abaixo de 90%; 2.822 sem rede declarada). A seção "Responsabilidade gerencial" compara a lógica de proibição do PL com os mecanismos que premiam resultado (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs) e lista propostas.
 
 ## Stack
@@ -30,7 +30,10 @@ components/
   ScenarioContext.tsx   cenário (critérios), reavaliação dos municípios, sincronia com a URL
   ViewContext.tsx       Municípios/Estados e cidade selecionada
   Scoreboard.tsx        placar
-  CriteriaPanel.tsx     controles dos critérios + distribuição
+  HeaderActions.tsx     botão "Mudar critérios" + link de volta ao PL
+  CriteriaModal.tsx     modal de edição (usa CriteriaControls.tsx)
+  CriteriaPanel.tsx     resumo do que derruba + distribuição (só leitura)
+  StateFlag.tsx         bandeira redonda do estado
   Explorer.tsx          mapa + lista
   CityList.tsx          passam, por 1 critério, capitais, por estado
   DetailPanel.tsx       painel do estado (resumo, metas, 3 maiores cidades) e da cidade
@@ -50,6 +53,8 @@ data/
   raw/                  fontes brutas (não versionado)
 public/data/
   br_mun.topo.json      malha municipal do IBGE (gerada)
+public/flags/
+  {UF}.svg              bandeiras dos estados (CC0)
 scripts/
   build_data.py         cruza as fontes e gera data/mun.json e data/municipios.csv
   build_map.sh          baixa a malha municipal do IBGE e gera o TopoJSON
@@ -99,4 +104,5 @@ Os valores são arredondados a uma casa decimal antes de testar os critérios, p
 - Ideb: [INEP](https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados) · tratado: [henriquesakita/observatorio-educacao](https://github.com/henriquesakita/observatorio-educacao)
 - Favelas: [IBGE, Favelas e Comunidades Urbanas](https://www.ibge.gov.br/geociencias/organizacao-do-territorio/tipologias-do-territorio/15788) · lista nacional: [marioumbelino/indicators_fcus_ibge](https://github.com/marioumbelino/indicators_fcus_ibge)
 - Malha municipal: [IBGE, API de malhas](https://servicodados.ibge.gov.br/api/docs/malhas?versao=4)
+- Bandeiras: [pierrelapalu/icones-bandeiras-br-uf](https://github.com/pierrelapalu/icones-bandeiras-br-uf), estilo circular, CC0 1.0
 - Incentivos: [Lei CE 14.023/2007](https://www.ipece.ce.gov.br/wp-content/uploads/sites/45/2016/06/LeiN14023_17_12_2007.pdf) · [EC 108/2020](https://www.planalto.gov.br/ccivil_03/constituicao/Emendas/Emc/emc108.htm) · [VAAR 2026](https://diariodonordeste.verdesmares.com.br/ceara/cidades-do-ce-tem-3-maior-repasse-do-brasil-por-reduzirem-desigualdades-nas-escolas-1.3765149) · [Portaria GM/MS 3.493/2024](https://www.conass.org.br/?p=42592) · [Marco do Saneamento: contratos irregulares](https://agenciainfra.com/blog/?p=26405) · [TCE-PE: alerta de 3% da RCL](https://tcepe.tc.br/internet/docs/colunas/8199/colunatcediario170526.pdf) · [TCE-PR: shows](https://diariodopara.com.br/noticias/brasil/prefeituras-gastam-quase-r-12-bilhao-em-shows-veja-os-artistas-que-mais-receberam/) · [TCE-PB: festas](https://auniao.pb.gov.br/noticias/caderno_politicas/municipios-gastam-r-700-milhoes)

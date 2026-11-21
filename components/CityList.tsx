@@ -5,7 +5,9 @@ import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
 import { useScenario } from "./ScenarioContext";
+import { StateFlag } from "./StateFlag";
 import { useView } from "./ViewContext";
+import { ViewToggle } from "./ViewToggle";
 
 type Tab = "pass" | "almost" | "capitals";
 
@@ -65,7 +67,10 @@ function ByState({ stats, onPick }: { stats: Stats; onPick: (uf: string) => void
       </div>
       {rows.map((u) => (
         <button type="button" className="ufrow" key={u.key} onClick={() => onPick(u.key)} title={`Abrir ${u.key} no mapa`}>
-          <b>{u.key}</b>
+          <span className="ufcell">
+            <StateFlag uf={u.key} size={18} />
+            <b>{u.key}</b>
+          </span>
           <span className="b">
             <i style={{ width: `${(u.pass / u.total) * 100}%` }} />
             <u style={{ width: `${((u.esgOk - u.pass) / u.total) * 100}%` }} />
@@ -107,7 +112,10 @@ export function CityList() {
 
   return (
     <aside className="card listcard" aria-labelledby="h-list">
-      <h2 id="h-list">{showStates ? "Por estado" : "As cidades que passam"}</h2>
+      <div className="card-head">
+        <h2 id="h-list">{showStates ? "Por estado" : "As cidades que passam"}</h2>
+        <ViewToggle />
+      </div>
       <p className="hint">{hint}</p>
       <div className="tabs" role="group" aria-label="Lista">
         {TABS.map((t) => (

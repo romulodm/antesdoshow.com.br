@@ -1,80 +1,13 @@
 "use client";
 
-import { useId } from "react";
 import { shadeForMet } from "@/lib/colors";
-import { formatThreshold, PL_CRITERIA, SLIDERS, type SliderSpec } from "@/lib/criteria";
+import { formatThreshold, SLIDERS, type SliderSpec } from "@/lib/criteria";
 import { fmt } from "@/lib/format";
 import { useScenario } from "./ScenarioContext";
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={`${on ? "Desligar" : "Ligar"} critério ${label}`}
-      className="switch"
-      onClick={() => onChange(!on)}
-    >
-      <span />
-    </button>
-  );
-}
-
-function SliderRow({ spec, fail, worst }: { spec: SliderSpec; fail: number; worst: boolean }) {
-  const { criteria, setCriteria, stats } = useScenario();
-  const id = useId();
-  const c = criteria[spec.key];
-  const changed = c.min !== PL_CRITERIA[spec.key].min;
-  const share = (fail / stats.total) * 100;
-
-  return (
-    <div className={`crit-item${worst ? " worst" : ""}${c.on ? "" : " off"}`}>
-      <div className="crit-top">
-        <Toggle
-          on={c.on}
-          label={spec.name}
-          onChange={(on) => setCriteria((s) => ({ ...s, [spec.key]: { ...s[spec.key], on } }))}
-        />
-        <label htmlFor={id}>
-          {spec.name}
-          {worst && <span className="tag">o que mais derruba</span>}
-        </label>
-        <b className="num" title="municípios barrados por este critério">
-          {fmt(fail)}
-        </b>
-      </div>
-      <div className="slider-row">
-        <input
-          id={id}
-          type="range"
-          min={spec.min}
-          max={spec.max}
-          step={spec.step}
-          value={c.min}
-          disabled={!c.on}
-          aria-valuetext={`${formatThreshold(spec.key, c.min)} ${spec.note}`}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            setCriteria((s) => ({ ...s, [spec.key]: { ...s[spec.key], min: Math.round(v * 10) / 10 } }));
-          }}
-        />
-        <output htmlFor={id} className={`num${changed ? " changed" : ""}`}>
-          {formatThreshold(spec.key, c.min)}
-        </output>
-      </div>
-      <div className="crit-bar" aria-hidden="true">
-        <i style={{ width: `${share}%` }} />
-      </div>
-      <small>
-        {spec.note} · PL: {formatThreshold(spec.key, PL_CRITERIA[spec.key].min)}
-      </small>
-    </div>
-  );
-}
-
+/** Read-only summary of the scenario: what knocks cities out, and how many criteria each one meets. */
 export function CriteriaPanel() {
-  const { criteria, setCriteria, stats, isPL, reset } = useScenario();
+  const { criteria, stats, isPL, setEditorOpen } = useScenario();
 
   const fails: Record<SliderSpec["key"], number> = {
     esg: stats.failEsg,
@@ -91,36 +24,45 @@ export function CriteriaPanel() {
   return (
     <aside className="card" aria-labelledby="h-crit">
       <div className="card-head">
-        <h2 id="h-crit">Critérios</h2>
-        <button type="button" className="pill small" onClick={reset} disabled={isPL}>
-          Voltar ao PL
+        <h2 id="h-crit">O que derruba</h2>
+        <button type="button" className="pill small" onClick={() => setEditorOpen(true)}>
+          Mudar
         </button>
       </div>
       <p className="hint">
-        Arraste para testar outras metas ou desligue um critério. O ponto de partida é o PL 5870/2026.
+        Cidades barradas por critério{isPL ? ", pelas metas do PL 5870/2026" : ", no seu cenário"}. Uma cidade pode cair
+        em vários.
       </p>
 
       <div className="crit">
-        {SLIDERS.map((s) => (
-          <SliderRow key={s.key} spec={s} fail={fails[s.key]} worst={s.key === worstKey} />
-        ))}
-
+        {SLIDERS.map((s) => {
+          const c = criteria[s.key];
+          const worst = s.key === worstKey;
+          return (
+            <div key={s.key} className={`crit-item${worst ? " worst" : ""}${c.on ? "" : " off"}`}>
+              <div className="crit-top ro">
+                <span>
+                  {s.name}
+                  {worst && <span className="tag">o que mais derruba</span>}
+                </span>
+                <b className="num">{fmt(fails[s.key])}</b>
+              </div>
+              <div className="crit-bar" aria-hidden="true">
+                <i style={{ width: `${(fails[s.key] / stats.total) * 100}%` }} />
+              </div>
+              <small>{c.on ? `meta: ${formatThreshold(s.key, c.min)} · ${s.note}` : "critério desligado"}</small>
+            </div>
+          );
+        })}
         <div className={`crit-item${criteria.fav.on ? "" : " off"}`}>
-          <div className="crit-top">
-            <Toggle
-              on={criteria.fav.on}
-              label="favelas"
-              onChange={(on) => setCriteria((s) => ({ ...s, fav: { on } }))}
-            />
+          <div className="crit-top ro">
             <span>Favelas</span>
-            <b className="num" title="municípios com favela mapeada pelo IBGE">
-              até {fmt(stats.withFavelas)}
-            </b>
+            <b className="num">até {fmt(stats.withFavelas)}</b>
           </div>
-          <small>
-            máximo de 5% da população, fixo. {fmt(stats.withFavelas)} cidades têm favela mapeada; o % só foi
-            conferido onde decide o resultado.
-          </small>
+          <div className="crit-bar" aria-hidden="true">
+            <i style={{ width: `${(stats.withFavelas / stats.total) * 100}%` }} />
+          </div>
+          <small>{criteria.fav.on ? "meta: menos de 5% da população" : "critério desligado"}</small>
         </div>
       </div>
 

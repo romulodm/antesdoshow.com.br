@@ -6,6 +6,7 @@ import { formatThreshold, type Criteria, type ThresholdKey } from "@/lib/criteri
 import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import { useScenario } from "./ScenarioContext";
+import { StateFlag } from "./StateFlag";
 import { useView } from "./ViewContext";
 
 /* ---------- helpers ---------- */
@@ -105,7 +106,7 @@ function StatePanel({ uf }: { uf: string }) {
         </div>
       </div>
       <div className="dp-head">
-        <span className={`uf-badge${s.pass.length ? " yes" : ""}`}>{uf}</span>
+        <StateFlag uf={uf} size={52} className="dp-flag" />
         <div className="dp-name">
           <h2>{STATE_NAME[uf]}</h2>
           <small className="num">
@@ -238,7 +239,7 @@ function CityPanel({ id, uf }: { id: number; uf: string }) {
         </button>
       </div>
       <div className="dp-head">
-        <span className={`uf-badge${m.pass ? " yes" : ""}`}>{uf}</span>
+        <StateFlag uf={uf} size={52} className="dp-flag" />
         <div className="dp-name">
           <h2>{m.nome}</h2>
           <small className="num">

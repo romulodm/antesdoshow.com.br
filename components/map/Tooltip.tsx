@@ -5,6 +5,7 @@ import { STATE_NAME } from "@/lib/constants";
 import { formatThreshold, type Criteria } from "@/lib/criteria";
 import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
+import { StateFlag } from "../StateFlag";
 
 export type TipState =
   | { kind: "city"; id: number; x: number; y: number; pinned: boolean }
@@ -67,7 +68,7 @@ export function Tooltip({ tip, city, criteria }: { tip: TipState; city: Municipa
       style={style}
     >
       <div className="tip-h">
-        <span className="tip-uf">{m.uf}</span>
+        <StateFlag uf={m.uf} size={30} />
         <div>
           <b>{m.nome}</b>
           <small className="num">{fmt(m.pop)} habitantes</small>
@@ -111,7 +112,7 @@ export function StateTooltip({ tip, municipalities }: { tip: TipState; municipal
   return (
     <div ref={ref} className="tip" role="tooltip" style={style}>
       <div className="tip-h">
-        <span className={`tip-uf${s.pass > 0 ? " yes" : ""}`}>{uf}</span>
+        <StateFlag uf={uf} size={30} />
         <div>
           <b>{STATE_NAME[uf]}</b>
           <small className="num">
