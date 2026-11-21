@@ -47,7 +47,7 @@ function Item({ m, rank, onClick }: { m: Municipality; rank: number; onClick: ()
   );
 }
 
-function ByState({ stats }: { stats: Stats }) {
+function ByState({ stats, onPick }: { stats: Stats; onPick: (uf: string) => void }) {
   const rows = [...stats.byUf].sort(
     (a, b) => b.pass / b.total - a.pass / a.total || b.esgOk / b.total - a.esgOk / a.total,
   );
@@ -64,7 +64,7 @@ function ByState({ stats }: { stats: Stats }) {
         </span>
       </div>
       {rows.map((u) => (
-        <div className="ufrow" key={u.key}>
+        <button type="button" className="ufrow" key={u.key} onClick={() => onPick(u.key)} title={`Abrir ${u.key} no mapa`}>
           <b>{u.key}</b>
           <span className="b">
             <i style={{ width: `${(u.pass / u.total) * 100}%` }} />
@@ -73,7 +73,7 @@ function ByState({ stats }: { stats: Stats }) {
           <span className="v num">
             <b>{u.pass}</b>/{u.total}
           </span>
-        </div>
+        </button>
       ))}
     </>
   );
@@ -81,7 +81,7 @@ function ByState({ stats }: { stats: Stats }) {
 
 export function CityList() {
   const { municipalities, stats } = useScenario();
-  const { view, setView, select } = useView();
+  const { view, setView, selectCity, selectState } = useView();
   const [tab, setTab] = useState<Tab>("pass");
 
   const lists = useMemo(
@@ -126,11 +126,11 @@ export function CityList() {
       </div>
       <div className="list">
         {showStates ? (
-          <ByState stats={stats} />
+          <ByState stats={stats} onPick={selectState} />
         ) : (
           <>
             {items.slice(0, MAX_ITEMS).map((m, i) => (
-              <Item key={m.id} m={m} rank={i + 1} onClick={() => select(m.id, true)} />
+              <Item key={m.id} m={m} rank={i + 1} onClick={() => selectCity(m.id, m.uf)} />
             ))}
             {items.length > MAX_ITEMS && (
               <p className="hint more">

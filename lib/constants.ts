@@ -43,3 +43,22 @@ export const CAPITALS = [
 export const DATA_EDITIONS = "SINISA 2024 · e-Gestor APS 08/2026 · INEP Ideb 2025 · IBGE Censo 2022";
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+export const STATE_NAME: Record<string, string> = {
+  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
+  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul",
+  MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí",
+  RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima",
+  SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+};
+
+/** States in alphabetical order of name, for the ‹ › navigation in the state panel. */
+export const UFS_BY_NAME = Object.keys(STATE_NAME).sort((a, b) => STATE_NAME[a].localeCompare(STATE_NAME[b], "pt-BR"));
+
+/** "de"-contraction for each state name ("da Bahia", "do Pará", "de Goiás"). */
+const ART: Record<string, "da" | "do" | "de"> = {
+  AC: "do", AL: "de", AP: "do", AM: "do", BA: "da", CE: "do", DF: "do", ES: "do", GO: "de", MA: "do",
+  MT: "de", MS: "de", MG: "de", PA: "do", PB: "da", PR: "do", PE: "de", PI: "do", RJ: "do", RN: "do",
+  RS: "do", RO: "de", RR: "de", SC: "de", SP: "de", SE: "de", TO: "do",
+};
+export const stateDe = (uf: string) => `${ART[uf] ?? "de"} ${STATE_NAME[uf] ?? uf}`;

@@ -4,27 +4,51 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 export type View = "mun" | "uf";
 
-/** A city picked from the map, the list or the search. `zoom` asks the map to fly to it. */
-export type Selection = { id: number; zoom: boolean; nonce: number } | null;
+/**
+ * What the map and the side panel are focused on.
+ * - uf only: a state is open (map zoomed to it, state panel on the right)
+ * - uf + cityId: a city inside that state is open (city panel on the right)
+ * `nonce` changes on every pick so the map re-runs its zoom even for the same target.
+ */
+export type Focus = { uf: string | null; cityId: number | null; nonce: number };
 
 type Ctx = {
   view: View;
   setView: (v: View) => void;
-  selection: Selection;
-  select: (id: number | null, zoom?: boolean) => void;
+  focus: Focus;
+  selectState: (uf: string | null) => void;
+  selectCity: (id: number, uf: string) => void;
+  /** One level up: city → state → Brazil. */
+  back: () => void;
+  clearFocus: () => void;
 };
 
 const ViewContext = createContext<Ctx | null>(null);
 
+const EMPTY: Focus = { uf: null, cityId: null, nonce: 0 };
+
 export function ViewProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<View>("mun");
-  const [selection, setSelection] = useState<Selection>(null);
+  const [focus, setFocus] = useState<Focus>(EMPTY);
 
-  const select = useCallback((id: number | null, zoom = false) => {
-    setSelection(id == null ? null : { id, zoom, nonce: Date.now() });
+  const selectState = useCallback((uf: string | null) => {
+    setFocus({ uf, cityId: null, nonce: Date.now() });
   }, []);
 
-  const value = useMemo(() => ({ view, setView, selection, select }), [view, selection, select]);
+  const selectCity = useCallback((id: number, uf: string) => {
+    setFocus({ uf, cityId: id, nonce: Date.now() });
+  }, []);
+
+  const back = useCallback(() => {
+    setFocus((f) => (f.cityId != null ? { uf: f.uf, cityId: null, nonce: Date.now() } : { ...EMPTY, nonce: Date.now() }));
+  }, []);
+
+  const clearFocus = useCallback(() => setFocus({ ...EMPTY, nonce: Date.now() }), []);
+
+  const value = useMemo(
+    () => ({ view, setView, focus, selectState, selectCity, back, clearFocus }),
+    [view, focus, selectState, selectCity, back, clearFocus],
+  );
   return <ViewContext.Provider value={value}>{children}</ViewContext.Provider>;
 }
 

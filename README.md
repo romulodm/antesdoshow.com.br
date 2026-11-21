@@ -15,12 +15,13 @@ O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só li
 ## O que o site faz
 
 - **Placar e mapa** dos 5.571 municípios pelos critérios do PL: só **90** passam (1,5% da população). Nenhum no Norte, nenhum no Nordeste, nenhuma capital.
+- **Mapa navegável:** passar o mouse contorna o estado em branco; clicar abre o estado (os outros escurecem), mostra as maiores cidades no mapa e o painel do estado à direita, com as 3 maiores cidades. Dentro do estado, cada município tem hover e clique, que abre o painel da cidade. `Esc` volta um nível.
 - **Critérios ajustáveis:** cada meta tem um controle deslizante e pode ser desligada. Placar, mapa, distribuição e listas se recalculam no navegador. O cenário vai para a URL (`?esg=60&off=ideb,fav`), então o link compartilha a simulação.
 - **Texto e propostas:** o esgoto é o que mais derruba (5.097 cidades abaixo de 90%; 2.822 sem rede declarada). A seção "Responsabilidade gerencial" compara a lógica de proibição do PL com os mecanismos que premiam resultado (ICMS Educacional do Ceará, EC 108/2020, Fundeb VAAR, cofinanciamento da APS, Marco do Saneamento, painéis dos TCEs) e lista propostas.
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript) com export estático; d3 + topojson-client no mapa. Sem servidor nem banco: `next build` gera HTML/JS/JSON em `out/`, para Vercel, Cloudflare Pages, GitHub Pages ou qualquer hospedagem estática.
+Next.js 16 (App Router, TypeScript) com export estático. O mapa é desenhado em canvas (duas camadas: preenchimento e contornos de hover/seleção), com projeção equiretangular, um `Path2D` por município e por estado, zoom animado e teste de clique por bounding box. Sem servidor nem banco: `next build` gera HTML/JS/JSON em `out/`, para Vercel, Cloudflare Pages, GitHub Pages ou qualquer hospedagem estática.
 
 ```
 app/
@@ -32,12 +33,14 @@ components/
   CriteriaPanel.tsx     controles dos critérios + distribuição
   Explorer.tsx          mapa + lista
   CityList.tsx          passam, por 1 critério, capitais, por estado
-  map/                  MapPanel (d3), Legend, Tooltip, CitySearch
+  DetailPanel.tsx       painel do estado (resumo, metas, 3 maiores cidades) e da cidade
+  map/                  MapPanel (canvas), Legend, Tooltip (cidade e estado), CitySearch
   Editorial.tsx         texto principal (números do PL, calculados no build)
   Incentives.tsx        ferramentas de incentivo e propostas
   Methodology.tsx, Header.tsx, ShareButton.tsx, ViewToggle.tsx
 lib/
   criteria.ts           metas do PL, faixas dos controles, ida e volta da URL
+  mapGeo.ts             geometria do mapa em canvas (Path2D, bounding boxes, enquadramento)
   municipality.ts       decodifica data/mun.json e testa cada cidade contra um cenário
   stats.ts              agregados
   colors.ts, constants.ts, format.ts, data.ts
