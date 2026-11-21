@@ -2,6 +2,8 @@ import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
 
+const VIRAL_POST = "https://x.com/TopGrafx/status/2123921571886796824";
+
 /**
  * The argument, under the bill's own criteria (numbers are computed at build time).
  * Note: Ceará and Sobral figures are read from the data, not hard-coded.
@@ -48,6 +50,27 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           com discussões de país desenvolvido.
         </p>
         <p className="punch">Primeiro água tratada. Depois a gente fala sobre banheiro trans.</p>
+
+        <h3 className="ed-sub">O post que puxou a discussão</h3>
+        <p>
+          A conta viralizou num{" "}
+          <a href={VIRAL_POST} target="_blank" rel="noreferrer">
+            post de Nilson Marcelo (@TopGrafx)
+          </a>{" "}
+          em 20 de novembro, com mais de 118 mil visualizações: 72 cidades passariam no filtro e 5.149 não chegariam a
+          90% de esgoto. Aqui o resultado é {fmt(stats.pass)} e {fmt(stats.failEsg)}, porque usamos a edição mais
+          recente de cada base (SINISA 2024, Ideb 2025, e-Gestor de agosto de 2026). Com o Ideb 2023, o número cai para
+          perto de 60. Em qualquer versão, menos de 2% das cidades passam, e São Paulo, Rio e Brasília ficam de fora.
+        </p>
+        <p>
+          As respostas foram na mesma direção. Uma das mais curtidas apoiou o projeto independente da visão política de
+          cada um. Outra lembrou que o Brasil está entre as dez maiores economias do mundo e, mesmo assim, muita gente
+          joga o papel higiênico no lixo porque o vaso entope.
+        </p>
+        <p>
+          O PL 5870/2026 foi apresentado em 17 de novembro e ainda não começou a tramitar. Não é lei. Use os controles
+          lá em cima para testar outras metas e ver quantas cidades passariam.
+        </p>
       </div>
 
       <div className="facts">
@@ -75,24 +98,26 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         </div>
         <div className="fact">
           <span>Capitais: esgoto e Ideb</span>
-          <table className="capt num">
-            <thead>
-              <tr>
-                <th>Capital</th>
-                <th>Esgoto</th>
-                <th>Ideb</th>
-              </tr>
-            </thead>
-            <tbody>
-              {capitals.map((m) => (
-                <tr key={m.id}>
-                  <td>{m.nome}</td>
-                  <td className={m.okEsg ? "good" : "bad"}>{pct(m.esg ?? 0, 0)}</td>
-                  <td className={m.okIdeb ? "good" : "bad"}>{dec1(m.ideb)}</td>
+          <div className="capt-wrap">
+            <table className="capt num">
+              <thead>
+                <tr>
+                  <th>Capital</th>
+                  <th>Esgoto</th>
+                  <th>Ideb</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {capitals.map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.nome}</td>
+                    <td className={m.okEsg ? "good" : "bad"}>{pct(m.esg ?? 0, 0)}</td>
+                    <td className={m.okIdeb ? "good" : "bad"}>{dec1(m.ideb)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </article>
