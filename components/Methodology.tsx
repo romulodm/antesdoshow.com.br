@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { fmt } from "@/lib/format";
 import type { Stats } from "@/lib/stats";
 import { MIN_FOR_AVERAGE } from "@/lib/world";
+import outlook from "@/data/tendencias_resumo.json";
 
 type Source = { label: string; href: string };
 
@@ -48,6 +49,10 @@ const SOURCES: { group: string; items: Source[] }[] = [
   {
     group: "O projeto",
     items: [
+      {
+        label: "Lei 14.026/2020, Marco Legal do Saneamento",
+        href: "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/lei/l14026.htm",
+      },
       {
         label: "Correio da Manhã: PL 5870/2026",
         href: "https://www.correiodamanha.com.br/nacional/sao-paulo/estado-de-sao-paulo/2026/11/335892-projeto-de-lei-na-camara-pode-restringir-shows-pagos-por-prefeituras.html",
@@ -184,6 +189,36 @@ export function Methodology({ stats }: { stats: Stats }) {
               </>
             }
           />
+        </Block>
+      </div>
+
+      <div className="mt-10">
+        <Block title="Quando cada cidade chega à meta">
+          <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li>
+                <b className="text-ink">Esgoto e água:</b> velocidade de melhora no SNIS de 2016 a 2022, aplicada a
+                partir do dado atual. O SINISA, que começa em 2023, mudou as definições e não entra na conta da
+                velocidade. Onde o SNIS não tem série, vale a variação entre os Censos de 2010 e 2022.
+              </li>
+              <li>
+                <b className="text-ink">Atenção Primária:</b> cobertura mensal de 2024 a 2026.{" "}
+                <b className="text-ink">Ideb:</b> edições de 2015 a 2025, na mesma rede usada no critério.
+              </li>
+              <li>
+                A velocidade é a mediana das variações entre cada par de anos, para um ano fora da curva não distorcer o
+                resultado. É uma conta de &quot;se nada mudar&quot;, não uma previsão: obra nova ou corte de verba muda
+                tudo.
+              </li>
+            </ul>
+            <p>
+              Das {fmt(outlook.esgotoAbaixo)} cidades abaixo de 90% de esgoto,{" "}
+              <b className="text-ink">{fmt(outlook.esgotoChegaAte2033)} chegam a 90% até 2033</b>, o prazo do Marco
+              Legal do Saneamento (Lei 14.026/2020), mantido o ritmo. Outras {fmt(outlook.esgotoNaoChega)} não chegam
+              até lá ou não chegam nunca, e {fmt(outlook.esgotoSemSerie)} não têm série para estimar. O painel de cada
+              cidade mostra o ano estimado em cada critério.
+            </p>
+          </div>
         </Block>
       </div>
 

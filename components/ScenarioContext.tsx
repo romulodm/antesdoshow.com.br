@@ -11,7 +11,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { fromQuery, isDefault, PL_CRITERIA, toQuery, type Criteria } from "@/lib/criteria";
+import { fromQuery, isDefault, PL_CRITERIA, SCENARIO_KEYS, toQuery, type Criteria } from "@/lib/criteria";
+import { replaceQuery } from "@/lib/url";
 import { decode, evaluateAll, type CompactData, type Municipality } from "@/lib/municipality";
 import { computeStats, type Stats } from "@/lib/stats";
 
@@ -52,8 +53,7 @@ export function ScenarioProvider({ data, children }: { data: CompactData; childr
   // Mirror the scenario into the URL without adding history entries.
   useEffect(() => {
     if (!hydrated.current) return;
-    const url = `${window.location.pathname}${toQuery(criteria)}${window.location.hash}`;
-    window.history.replaceState(null, "", url);
+    replaceQuery(SCENARIO_KEYS, new URLSearchParams(toQuery(criteria)));
   }, [criteria]);
 
   const applied = useDeferredValue(criteria);

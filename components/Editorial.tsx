@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
+import outlook from "@/data/tendencias_resumo.json";
 import { Kicker } from "./ui";
 
 const SOBRAL = 2312908;
@@ -120,7 +121,7 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         </h3>
         <p className={paragraph}>
           O projeto chegou às redes logo depois de apresentado, com contas parecidas com esta. Os números variam
-          conforme a edição dos dados: com o Ideb 2023 no lugar do 2025, por exemplo, sobram 64 cidades em vez de{" "}
+          conforme a edição dos dados: com o Ideb 2023 no lugar do 2025, por exemplo, sobram 65 cidades em vez de{" "}
           {fmt(stats.pass)}. Em qualquer versão, menos de 2% das cidades passam, e São Paulo, Rio e Brasília ficam de
           fora.
         </p>
@@ -141,6 +142,18 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         </Fact>
         <Fact value={fmt(stats.esgBelow50)} tone="alert">
           municípios coletam esgoto de menos da metade da população
+        </Fact>
+        <Fact
+          value={
+            <>
+              {fmt(outlook.esgotoChegaAte2033)}
+              <small className="text-base font-medium text-muted"> / {fmt(outlook.esgotoAbaixo)}</small>
+            </>
+          }
+          tone="alert"
+        >
+          das cidades abaixo de 90% de esgoto chegam lá até 2033, prazo do Marco Legal do Saneamento, se mantiverem o
+          ritmo dos últimos anos
         </Fact>
         <Fact value={pct(popShare)} tone="yes">
           dos brasileiros moram numa cidade que passaria no filtro

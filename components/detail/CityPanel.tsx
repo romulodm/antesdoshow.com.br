@@ -5,11 +5,13 @@ import { useMemo } from "react";
 import { stateDe } from "@/lib/constants";
 import { formatThreshold, type ThresholdKey } from "@/lib/criteria";
 import { fmt, habitantes, pct } from "@/lib/format";
-import { byPopulation } from "@/lib/municipality";
+import { byPopulation, type Municipality } from "@/lib/municipality";
+import { allMetBy, MARCO_LEGAL_YEAR, project, useTrends, type Projection } from "@/lib/projection";
 import { weightedMean } from "@/lib/stats";
 import { useScenario } from "../ScenarioContext";
 import { BackButton, IconButton, pillClass } from "../ui";
 import { useView } from "../ViewContext";
+import { ProjectionCharts } from "./ProjectionCharts";
 import { formatIndicator, IndicatorRow, INDICATORS, MeterBar, PanelSection, PanelTitle, stateName } from "./shared";
 
 /** Side panel for an open city: verdict, each criterion against the state average. */
@@ -29,7 +31,16 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
     };
   }, [municipalities, uf, id]);
 
+  const trends = useTrends();
+
   if (!m) return null;
+
+  const projections = trends
+    ? (Object.fromEntries(
+        INDICATORS.map((ind) => [ind.key, project(ind.key, ind.value(m), applied[ind.key].min, m, trends)]),
+      ) as Record<ThresholdKey, Projection>)
+    : null;
+  const outlook = projections && !m.pass ? <Outlook m={m} projections={projections} /> : null;
 
   const verdict = m.pass
     ? `cumpre ${m.total === 1 ? "o critério" : `os ${m.total} critérios`} do cenário`
@@ -54,6 +65,7 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
         <div className={cn("mt-3.5 grid gap-0.5 rounded-[10px] p-3", m.pass ? "bg-yes/15" : "bg-no/15")}>
           <b className={cn("text-base", m.pass ? "text-yes" : "text-no")}>{m.pass ? "Pode pagar show" : "Barrada"}</b>
           <span className="text-[12.5px] text-[#d0d0cd]">{verdict}</span>
+          {outlook}
         </div>
 
         <PanelSection title="Critérios">
@@ -83,6 +95,9 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
                     " · Censo 2022 (sem dado no SINISA)"}
                   {!target.on && " · critério desligado"}
                 </small>
+                {projections && target.on && (
+                  <ProjectionLine indicator={ind.key} projection={projections[ind.key]} target={target.min} />
+                )}
               </IndicatorRow>
             );
           })}
@@ -105,6 +120,12 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
           </IndicatorRow>
         </PanelSection>
 
+        {projections && trends && (
+          <PanelSection title="Previsão no ritmo atual">
+            <ProjectionCharts m={m} projections={projections} trends={trends} />
+          </PanelSection>
+        )}
+
         <button
           type="button"
           onClick={() => selectState(uf)}
@@ -114,5 +135,96 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
         </button>
       </div>
     </>
+  );
+}
+
+const LOCALE = "pt-BR";
+
+/** Signed pace: "+0,4 p.p. por ano", "−0,02 por ano" (Ideb). */
+function formatPace(key: ThresholdKey, slope: number): string {
+  const digits = key === "ideb" ? 2 : 1;
+  const abs = Math.abs(slope).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const sign = slope > 0 ? "+" : slope < 0 ? "−" : "";
+  return `${sign}${abs}${key === "ideb" ? "" : " p.p."} por ano`;
+}
+
+/** One line under a criterion: when it gets to the target at its recent pace. */
+function ProjectionLine({
+  indicator,
+  projection: p,
+  target,
+}: {
+  indicator: ThresholdKey;
+  projection: Projection;
+  target: number;
+}) {
+  const goal = formatThreshold(indicator, target);
+  let text: React.ReactNode = null;
+  switch (p.kind) {
+    case "noData":
+      return null;
+    case "noSeries":
+      text = "Sem série histórica para estimar quando chega à meta.";
+      break;
+    case "meets":
+      // Only worth a line when it is clearly slipping back.
+      if (p.slope == null || p.slope > (indicator === "ideb" ? -0.03 : -0.3)) return null;
+      text = (
+        <>
+          Em queda no período {p.period}: {formatPace(indicator, p.slope)}.
+        </>
+      );
+      break;
+    case "never":
+      text = (
+        <>
+          No ritmo de {p.period} ({formatPace(indicator, p.slope)}),{" "}
+          <b className="font-semibold text-ink">não chega a {goal}</b>.
+        </>
+      );
+      break;
+    case "year": {
+      const marco =
+        indicator === "esg" && target === 90
+          ? p.year <= MARCO_LEGAL_YEAR
+            ? `, dentro do prazo do Marco Legal (${MARCO_LEGAL_YEAR})`
+            : `, depois do prazo do Marco Legal (${MARCO_LEGAL_YEAR})`
+          : "";
+      text = (
+        <>
+          No ritmo de {p.period} ({formatPace(indicator, p.slope)}), chega a {goal} em{" "}
+          <b className="font-semibold text-ink">{p.year}</b>
+          {marco}.{p.year <= p.lastData + 1 && ` Último dado: ${p.lastData}.`}
+        </>
+      );
+      break;
+    }
+  }
+  return (
+    <small className="flex gap-1.5 text-[11.5px] leading-[1.4] text-muted">
+      <span aria-hidden="true">→</span>
+      <span>{text}</span>
+    </small>
+  );
+}
+
+/** Verdict box line: when the city would meet every enabled criterion at the current pace. */
+function Outlook({ m, projections }: { m: Municipality; projections: Record<ThresholdKey, Projection> }) {
+  const { applied } = useScenario();
+  const enabled = INDICATORS.filter((ind) => applied[ind.key].on).map((ind) => projections[ind.key]);
+  const failsFavelas = applied.fav.on && !m.okFav;
+  const year = allMetBy(enabled, failsFavelas);
+  return (
+    <span className="mt-1.5 border-t border-white/10 pt-1.5 text-[12px] text-[#d0d0cd]">
+      {failsFavelas ? (
+        "Favelas só têm o dado do Censo 2022, então não dá para estimar quando cumpriria tudo."
+      ) : year ? (
+        <>
+          No ritmo atual, cumpriria tudo em <b className="text-ink">{year}</b>.
+        </>
+      ) : (
+        "No ritmo atual, não chega a cumprir tudo."
+      )}
+    </span>
   );
 }

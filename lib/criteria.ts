@@ -98,6 +98,9 @@ export function enabledCount(c: Criteria): number {
 
 /* ---------- URL (query string) round-trip ---------- */
 
+/** Query keys owned by the scenario. */
+export const SCENARIO_KEYS = ["esg", "agua", "aps", "ideb", "off"] as const;
+
 // ?esg=80&ideb=6.5&off=aps,fav  — only what differs from the bill is written.
 export function toQuery(c: Criteria): string {
   const p = new URLSearchParams();

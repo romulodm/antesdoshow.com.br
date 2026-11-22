@@ -6,7 +6,7 @@ import { STATE_NAME } from "@/lib/constants";
 import { formatThreshold, type Criteria } from "@/lib/criteria";
 import { dec1, fmt, pct } from "@/lib/format";
 import { populationOf, type Municipality } from "@/lib/municipality";
-import { shadeForMet } from "@/lib/colors";
+import { countByMet, MetDistribution } from "../MetDistribution";
 import { StateFlag } from "../StateFlag";
 import { StatusDot } from "../ui";
 
@@ -168,34 +168,6 @@ export function Tooltip({ tip, city, criteria: c }: { tip: TipState; city: Munic
   );
 }
 
-/** Mini histogram: how many cities meet 0, 1, … of the enabled criteria. */
-function MetDistribution({ counts, total }: { counts: number[]; total: number }) {
-  const max = Math.max(1, ...counts);
-  return (
-    <div className="mt-2 border-t border-line pt-2">
-      <span className="text-[11px] tracking-[0.05em] text-muted uppercase">Critérios cumpridos</span>
-      <div className="mt-1.5 grid items-end gap-1.5" style={{ gridTemplateColumns: `repeat(${counts.length}, 1fr)` }}>
-        {counts.map((n, met) => (
-          <div key={met} className="grid justify-items-center gap-1">
-            <span className={cn("text-[11px] tabular-nums", n > 0 ? "text-ink" : "text-muted/60")}>{fmt(n)}</span>
-            <i
-              className="block w-full rounded-t-[3px]"
-              style={{
-                height: n > 0 ? Math.max(2, (n / max) * 32) : 1,
-                background: n > 0 ? shadeForMet(met, total) : "var(--color-line)",
-              }}
-            />
-            <span className="text-[10.5px] text-muted tabular-nums">
-              {met}
-              {met === total && " ✓"}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Hover card for a state at the Brazil level. */
 export function StateTooltip({ tip, municipalities }: { tip: TipState; municipalities: Municipality[] }) {
   const { ref, style } = usePlacement(tip);
@@ -209,13 +181,8 @@ export function StateTooltip({ tip, municipalities }: { tip: TipState; municipal
     const failures = new Map<string, number>();
     for (const m of cities) for (const k of m.missing) failures.set(k, (failures.get(k) ?? 0) + 1);
     const topFailures = [...failures.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
-    // Cities by number of criteria met (index = criteria met).
-    const total = cities[0]?.total ?? 5;
-    const distribution = Array.from({ length: total + 1 }, () => 0);
-    for (const m of cities) distribution[m.met] += 1;
     return {
-      distribution,
-      total,
+      distribution: countByMet(cities),
       count: cities.length,
       pop: populationOf(cities),
       passing: passing.length,
@@ -244,7 +211,10 @@ export function StateTooltip({ tip, municipalities }: { tip: TipState; municipal
           {s.passing > 0 && ` · ${pct((s.popPassing / s.pop) * 100)} da população`}
         </span>
       </div>
-      <MetDistribution counts={s.distribution} total={s.total} />
+      <div className="mt-2 border-t border-line pt-2">
+        <span className="text-[11px] tracking-[0.05em] text-muted uppercase">Critérios cumpridos</span>
+        <MetDistribution counts={s.distribution} className="mt-1.5" />
+      </div>
       {s.topFailures.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-xs text-muted">
           <span className="w-full text-[11px] tracking-[0.05em] uppercase">O que mais barra</span>

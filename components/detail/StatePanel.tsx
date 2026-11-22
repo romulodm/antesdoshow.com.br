@@ -7,6 +7,7 @@ import { formatThreshold } from "@/lib/criteria";
 import { dec1, fmt, habitantes, pct } from "@/lib/format";
 import { byPopulation, populationOf } from "@/lib/municipality";
 import { weightedMean } from "@/lib/stats";
+import { countByMet, MetDistribution } from "../MetDistribution";
 import { useScenario } from "../ScenarioContext";
 import { BackButton, Hint, IconButton } from "../ui";
 import { useView } from "../ViewContext";
@@ -90,6 +91,10 @@ export function StatePanel({ uf }: { uf: string }) {
             <i className="block h-full min-w-0.5 bg-yes" style={{ width: `${share}%` }} />
           </div>
         </div>
+
+        <PanelSection title="Cidades por número de critérios cumpridos">
+          <MetDistribution counts={countByMet(state.cities)} barHeight={44} />
+        </PanelSection>
 
         <PanelSection title="No estado">
           <Hint className="-mt-1.5 mb-0">Média ponderada pela população · cidades que cumprem cada meta</Hint>
