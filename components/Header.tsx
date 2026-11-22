@@ -37,21 +37,24 @@ export function Header() {
         <b className="font-semibold text-ink">PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
       </div>
 
-      <nav aria-label="Seções" className="ml-auto hidden gap-1.5 xl:flex 2xl:ml-0">
-        <a className={pillClass()} href="#mundo">
-          Mundo
-        </a>
-        <a className={pillClass()} href="#manifesto">
-          Manifesto
-        </a>
-        <a className={pillClass()} href="#metodologia">
-          Metodologia
-        </a>
-        <a className={pillClass()} href={`${BASE_PATH}/dados`}>
-          Dados
-        </a>
-      </nav>
-      <ShareButton className="ml-auto xl:ml-0" />
+      {/* Section links and "Copiar link" share one row, so they are evenly spaced. */}
+      <div className="ml-auto flex items-center gap-1.5 2xl:ml-0">
+        <nav aria-label="Seções" className="hidden gap-1.5 xl:flex">
+          <a className={pillClass()} href="#mundo">
+            Mundo
+          </a>
+          <a className={pillClass()} href="#manifesto">
+            Manifesto
+          </a>
+          <a className={pillClass()} href="#metodologia">
+            Metodologia
+          </a>
+          <a className={pillClass()} href={`${BASE_PATH}/dados`}>
+            Dados
+          </a>
+        </nav>
+        <ShareButton />
+      </div>
     </header>
   );
 }
