@@ -14,7 +14,7 @@ import {
   type CountryData,
   type WorldMode,
 } from "@/lib/world";
-import { cardClass, CardTitle, Hint, ToggleGroup } from "../ui";
+import { cardClass, CardTitle, Hint, IconButton, ToggleGroup } from "../ui";
 import { CountryFlag } from "./CountryFlag";
 import { WorldMap, type HoverInfo } from "./WorldMap";
 import { WorldRanking } from "./WorldRanking";
@@ -97,44 +97,23 @@ function BrazilSummary({
   );
 }
 
-/** Floating card with every indicator of the hovered country. */
-function CountryTooltip({
-  info,
+/** Flag, name, rank and every indicator of one country. */
+function CountryInfo({
   country,
   countries,
   mode,
 }: {
-  info: NonNullable<HoverInfo>;
   country: CountryData;
   countries: CountryData[];
   mode: WorldMode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: info.x + 16, top: info.y + 16 });
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let left = info.x + 16;
-    let top = info.y + 16;
-    if (left + el.offsetWidth > window.innerWidth - 8) left = info.x - el.offsetWidth - 16;
-    if (top + el.offsetHeight > window.innerHeight - 8) top = window.innerHeight - el.offsetHeight - 8;
-    setPos({ left: Math.max(8, left), top: Math.max(8, top) });
-  }, [info]);
-
   const rank = rankOf(countries, country.iso3, mode);
   const year = (k: "esg" | "agua") => {
     const y = country[k === "esg" ? "esgAno" : "aguaAno"];
     return y && y < 2024 ? ` (${y})` : "";
   };
-
   return (
-    <div
-      ref={ref}
-      role="tooltip"
-      style={pos}
-      className="pointer-events-none fixed z-20 w-[250px] rounded-xl border border-[#303036] bg-[#161618] p-3 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
-    >
+    <>
       <div className="flex items-center gap-2.5">
         <CountryFlag iso3={country.iso3} name={country.nome} size={30} />
         <div>
@@ -167,6 +146,33 @@ function CountryTooltip({
           <span className="tabular-nums">{displayValue(country, "media")}</span>
         </div>
       </div>
+    </>
+  );
+}
+
+/** Floating card that follows the mouse over the map. */
+function CountryTooltip({ info, children }: { info: NonNullable<HoverInfo>; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: info.x + 16, top: info.y + 16 });
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let left = info.x + 16;
+    let top = info.y + 16;
+    if (left + el.offsetWidth > window.innerWidth - 8) left = info.x - el.offsetWidth - 16;
+    if (top + el.offsetHeight > window.innerHeight - 8) top = window.innerHeight - el.offsetHeight - 8;
+    setPos({ left: Math.max(8, left), top: Math.max(8, top) });
+  }, [info]);
+
+  return (
+    <div
+      ref={ref}
+      role="tooltip"
+      style={pos}
+      className="pointer-events-none fixed z-20 w-[250px] rounded-xl border border-[#303036] bg-[#161618] p-3 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+    >
+      {children}
     </div>
   );
 }
@@ -175,9 +181,11 @@ function CountryTooltip({
 export function WorldComparison({ countries }: { countries: CountryData[] }) {
   const [mode, setMode] = useState<WorldMode>("media");
   const [hover, setHover] = useState<HoverInfo>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
   const brazil = byIso.get("BRA")!;
   const hoveredCountry = hover ? byIso.get(hover.iso3) : undefined;
+  const selectedCountry = selected ? byIso.get(selected) : undefined;
   const domain = useMemo(() => scoreDomain(countries, mode), [countries, mode]);
 
   return (
@@ -187,7 +195,24 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
       </div>
 
       <div className={cn(cardClass, "p-3 sm:p-4")}>
-        <WorldMap byIso={byIso} mode={mode} domain={domain} hovered={hover?.iso3 ?? null} onHover={setHover} />
+        <WorldMap
+          byIso={byIso}
+          mode={mode}
+          domain={domain}
+          hovered={hover?.iso3 ?? null}
+          onHover={setHover}
+          selected={selected}
+          onSelect={setSelected}
+        />
+        {/* The picked country stays open here: on phones this is the only way to read a country. */}
+        {selectedCountry && (
+          <div className="relative mt-3 rounded-xl border border-line-strong bg-raised p-3 sm:max-w-[360px]">
+            <IconButton aria-label="Fechar" className="absolute top-2 right-2" onClick={() => setSelected(null)}>
+              ✕
+            </IconButton>
+            <CountryInfo country={selectedCountry} countries={countries} mode={mode} />
+          </div>
+        )}
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[300px_minmax(0,1fr)]">
@@ -200,8 +225,10 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
         </div>
       </div>
 
-      {hover && hoveredCountry && (
-        <CountryTooltip info={hover} country={hoveredCountry} countries={countries} mode={mode} />
+      {hover && hoveredCountry && hover.iso3 !== selected && (
+        <CountryTooltip info={hover}>
+          <CountryInfo country={hoveredCountry} countries={countries} mode={mode} />
+        </CountryTooltip>
       )}
     </>
   );

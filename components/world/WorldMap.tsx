@@ -76,7 +76,15 @@ type MapProps = {
   domain: Domain;
   hovered: string | null;
   onHover: (info: HoverInfo) => void;
+  /** Country picked with a click or a tap (its card stays open under the map). */
+  selected: string | null;
+  onSelect: (iso3: string | null) => void;
 };
+
+/** Below this width (px) the map shows a taller window that pans sideways, so countries stay tappable. */
+const NARROW = 640;
+/** Width / height of that window. */
+const NARROW_ASPECT = 1.2;
 
 /** Choropleth of the selected indicator; Brazil is always outlined. Loads the shapes first. */
 export function WorldMap(props: MapProps) {
@@ -105,18 +113,52 @@ function ResetIcon() {
  * The map itself. Wheel or +/− zoom, drag pans, a click on a country zooms to it.
  * Strokes keep their width at any zoom (vector-effect: non-scaling-stroke).
  */
-function ZoomableWorld({ shapes, byIso, mode, domain, hovered, onHover }: MapProps & { shapes: WorldShapes }) {
+function ZoomableWorld({
+  shapes,
+  byIso,
+  mode,
+  domain,
+  hovered,
+  onHover,
+  selected,
+  onSelect,
+}: MapProps & { shapes: WorldShapes }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const shapeByIso = useMemo(() => new Map(shapes.countries.map((c) => [c.iso3, c])), [shapes]);
+  const brazil = shapeByIso.get("BRA");
+
+  // Phones get a taller window centred on Brazil instead of a 160 px strip of the whole world.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < NARROW));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const viewportWidth = narrow ? Math.round(shapes.height * NARROW_ASPECT) : shapes.width;
+  const initial = useMemo(() => {
+    if (!narrow || !brazil) return { k: 1, x: 0, y: 0 };
+    const x = Math.max(viewportWidth - shapes.width, Math.min(0, viewportWidth / 2 - brazil.cx));
+    return { k: 1, x: Math.round(x), y: 0 };
+  }, [narrow, brazil, viewportWidth, shapes.width]);
 
   const { view, dragging, zoomIn, zoomOut, reset, zoomToBox, pointerHandlers } = useSvgZoom(
     svgRef,
     shapes.width,
     shapes.height,
     (target) => {
-      const shape = shapeByIso.get(target.getAttribute("data-iso") ?? "");
-      if (shape) zoomToBox(shape.box);
+      const iso3 = target.getAttribute("data-iso");
+      const shape = iso3 ? shapeByIso.get(iso3) : undefined;
+      if (shape && iso3 && byIso.has(iso3)) {
+        onSelect(iso3);
+        zoomToBox(shape.box);
+      } else {
+        onSelect(null);
+      }
     },
+    { viewportWidth, initial },
   );
 
   const fills = useMemo(() => {
@@ -125,18 +167,18 @@ function ZoomableWorld({ shapes, byIso, mode, domain, hovered, onHover }: MapPro
     return out;
   }, [byIso, mode, domain]);
 
-  const brazil = shapeByIso.get("BRA");
-  const hoveredShape = hovered && hovered !== "BRA" ? shapeByIso.get(hovered) : undefined;
+  const outlined = hovered ?? selected;
+  const hoveredShape = outlined && outlined !== "BRA" ? shapeByIso.get(outlined) : undefined;
   const zoomed = view.k > 1.001;
 
   return (
     <>
-      <div className="relative">
+      <div ref={boxRef} className="relative">
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${shapes.width} ${shapes.height}`}
+          viewBox={`0 0 ${viewportWidth} ${shapes.height}`}
           className="block h-auto w-full select-none"
-          // Once zoomed, touch drags pan the map; before that they scroll the page.
+          // Vertical swipes scroll the page and sideways ones pan the map; once zoomed, every drag pans.
           style={{
             touchAction: zoomed ? "none" : "pan-y",
             cursor: dragging ? "grabbing" : hovered ? "pointer" : zoomed ? "grab" : "default",
@@ -247,7 +289,10 @@ function ZoomableWorld({ shapes, byIso, mode, domain, hovered, onHover }: MapPro
             className={zoomButton}
             aria-label="Ver o mundo inteiro"
             title="Ver o mundo inteiro"
-            onClick={reset}
+            onClick={() => {
+              reset();
+              onSelect(null);
+            }}
           >
             <ResetIcon />
           </button>
@@ -257,7 +302,10 @@ function ZoomableWorld({ shapes, byIso, mode, domain, hovered, onHover }: MapPro
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <Legend mode={mode} domain={domain} brazilScore={byIso.has("BRA") ? scoreOf(byIso.get("BRA")!, mode) : null} />
         <p className="text-[11.5px] text-muted">
-          Role para aproximar, arraste para mover, clique num país para focar nele.
+          <span className="hidden sm:inline">
+            Role para aproximar, arraste para mover, clique num país para ver os dados dele.
+          </span>
+          <span className="sm:hidden">Toque num país para ver os dados. Arraste para os lados para mover.</span>
         </p>
       </div>
     </>

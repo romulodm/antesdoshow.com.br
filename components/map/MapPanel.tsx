@@ -10,6 +10,7 @@ import { useScenario } from "../ScenarioContext";
 import { cardClass, ToggleGroup } from "../ui";
 import { useView } from "../ViewContext";
 import { CitySearch } from "./CitySearch";
+import { FocusSummary } from "./FocusSummary";
 import { Legend } from "./Legend";
 import { MapLabels } from "./MapLabels";
 import { StateTooltip, Tooltip, type TipState } from "./Tooltip";
@@ -377,6 +378,7 @@ export function MapPanel() {
         </div>
       </div>
 
+      <FocusSummary />
       <CitySearch municipalities={municipalities} onPick={(m) => selectCity(m.id, m.uf)} />
 
       {tip?.kind === "city" && <Tooltip tip={tip} city={byId.get(tip.id) ?? null} criteria={applied} />}

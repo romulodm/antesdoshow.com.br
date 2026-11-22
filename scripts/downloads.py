@@ -256,7 +256,7 @@ def write_downloads(mun: pd.DataFrame, tend: pd.DataFrame, hist: dict, year_reac
         })
 
     readme = [
-        "Responsabilidade gerencial: dados usados no site",
+        "PL 5870/2026 - Responsabilidade Gerencial: dados usados no site",
         f"Gerado em {manifest['gerado_em']}.",
         "",
         "CSV em UTF-8 com BOM, separador vírgula, decimal com ponto. Para abrir no Excel em português, prefira o",

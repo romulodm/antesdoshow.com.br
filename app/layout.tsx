@@ -3,9 +3,11 @@ import { Analytics } from "@vercel/analytics/next";
 import { GeistSans } from "geist/font/sans";
 import "@fontsource-variable/source-serif-4";
 import "./globals.css";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Responsabilidade gerencial",
+  title: SITE_NAME,
+  applicationName: SITE_NAME,
 };
 
 export const viewport: Viewport = {

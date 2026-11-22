@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { fmt } from "@/lib/format";
 import type { Stats } from "@/lib/stats";
+import { Kicker } from "./ui";
 import { MIN_FOR_AVERAGE } from "@/lib/world";
 import outlook from "@/data/tendencias_resumo.json";
 import { BASE_PATH } from "@/lib/constants";
@@ -99,11 +100,21 @@ export function Methodology({ stats }: { stats: Stats }) {
     <section
       id="metodologia"
       aria-labelledby="h-method"
-      className="mx-auto mt-14 max-w-[1180px] border-t border-line px-[18px] pt-8 pb-10 text-[13.5px] leading-[1.55] text-muted"
+      className="mx-auto mt-14 max-w-[1180px] px-[18px] pb-10 text-[13.5px] leading-[1.55] text-muted"
     >
-      <h2 id="h-method" className="mb-6 font-display text-[26px] font-semibold tracking-[-0.01em] text-ink">
-        Metodologia
+      <Kicker tone="world">Metodologia</Kicker>
+      <h2
+        id="h-method"
+        className="mb-4 font-display text-[clamp(26px,3.2vw,40px)] leading-[1.1] font-semibold tracking-[-0.02em] text-balance text-ink"
+      >
+        Dado oficial, regra fixa, conta aberta.
       </h2>
+      <p className="mb-8 max-w-[68ch] text-[17px] leading-[1.6] text-body">
+        Cada um dos {fmt(stats.total)} municípios foi testado contra as cinco metas do PL com o dado público mais
+        recente: saneamento do SINISA e do Censo, Atenção Primária do Ministério da Saúde, Ideb do Inep e favelas do
+        IBGE. Quem não tem o dado não comprova a meta. As tabelas e o código estão{" "}
+        <a href={`${BASE_PATH}/dados`}>para baixar</a>, e os limites de cada fonte estão logo abaixo.
+      </p>
 
       <div className="grid gap-8 md:grid-cols-2">
         <Block title="Como a conta foi feita">

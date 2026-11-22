@@ -22,14 +22,20 @@ const DRAG_THRESHOLD = 4;
  * Wheel zoom around the pointer, drag to pan, and animated zoom to a box. The view is clamped so
  * the drawing always covers the viewport. `onClick` receives the clicked element when the pointer
  * did not move (a drag is never a click).
+ *
+ * `viewportWidth` (viewBox units) can be narrower than the drawing: on phones the SVG shows a taller
+ * window of the map that pans sideways even before zooming. `initial` is where that window starts
+ * (and where "reset" goes back to).
  */
 export function useSvgZoom(
   svgRef: RefObject<SVGSVGElement | null>,
   width: number,
   height: number,
   onClick: (target: Element) => void,
+  { viewportWidth = width, initial = IDENTITY }: { viewportWidth?: number; initial?: SvgView } = {},
 ) {
-  const [view, setView] = useState<SvgView>(IDENTITY);
+  const vw = viewportWidth;
+  const [view, setView] = useState<SvgView>(initial);
   const [dragging, setDragging] = useState(false);
   const viewRef = useRef(view);
   const animation = useRef<number | null>(null);
@@ -40,11 +46,11 @@ export function useSvgZoom(
       const kk = Math.max(1, Math.min(MAX_ZOOM, k));
       return {
         k: kk,
-        x: Math.max(width - width * kk, Math.min(0, x)),
+        x: Math.max(vw - width * kk, Math.min(0, x)),
         y: Math.max(height - height * kk, Math.min(0, y)),
       };
     },
-    [width, height],
+    [width, height, vw],
   );
 
   const apply = useCallback(
@@ -80,9 +86,9 @@ export function useSvgZoom(
     (clientX: number, clientY: number): [number, number] => {
       const r = svgRef.current?.getBoundingClientRect();
       if (!r) return [0, 0];
-      return [((clientX - r.left) / r.width) * width, ((clientY - r.top) / r.height) * height];
+      return [((clientX - r.left) / r.width) * vw, ((clientY - r.top) / r.height) * height];
     },
-    [svgRef, width, height],
+    [svgRef, vw, height],
   );
 
   /** Zoom by `factor` keeping the viewBox point (px, py) still. */
@@ -98,18 +104,26 @@ export function useSvgZoom(
     [animateTo, apply],
   );
 
-  const zoomIn = () => zoomAround(1.8, width / 2, height / 2, true);
-  const zoomOut = () => zoomAround(1 / 1.8, width / 2, height / 2, true);
-  const reset = () => animateTo(IDENTITY);
+  const zoomIn = () => zoomAround(1.8, vw / 2, height / 2, true);
+  const zoomOut = () => zoomAround(1 / 1.8, vw / 2, height / 2, true);
+  const reset = () => animateTo(initial);
+
+  // Viewport changed (phone <-> desktop layout): start over from the new initial window.
+  const initialKey = `${vw}:${initial.k}:${initial.x}:${initial.y}`;
+  useEffect(() => {
+    apply(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialKey]);
 
   /** Frames a box (viewBox units) with some margin. */
   const zoomToBox = useCallback(
     ([x0, y0, x1, y1]: [number, number, number, number], maxK = 6) => {
       const pad = 0.15;
-      const k = Math.min(maxK, width / ((x1 - x0) * (1 + 2 * pad)), height / ((y1 - y0) * (1 + 2 * pad)));
-      animateTo({ k, x: width / 2 - ((x0 + x1) / 2) * k, y: height / 2 - ((y0 + y1) / 2) * k });
+      const fit = Math.min(maxK, vw / ((x1 - x0) * (1 + 2 * pad)), height / ((y1 - y0) * (1 + 2 * pad)));
+      const k = Math.max(1, fit);
+      animateTo({ k, x: vw / 2 - ((x0 + x1) / 2) * k, y: height / 2 - ((y0 + y1) / 2) * k });
     },
-    [animateTo, width, height],
+    [animateTo, vw, height],
   );
 
   // Wheel zoom needs a non-passive listener to stop the page from scrolling.
@@ -136,14 +150,15 @@ export function useSvgZoom(
       const d = drag.current;
       if (!d) return false;
       if (Math.abs(e.clientX - d.px) + Math.abs(e.clientY - d.py) > DRAG_THRESHOLD) d.moved = true;
-      if (!d.moved || viewRef.current.k <= 1.001) return false;
+      // Nothing to pan when the whole drawing is on screen.
+      if (!d.moved || (viewRef.current.k <= 1.001 && vw >= width)) return false;
       if (!dragging) {
         setDragging(true);
         e.currentTarget.setPointerCapture?.(e.pointerId);
       }
       if (animation.current) cancelAnimationFrame(animation.current);
       const r = e.currentTarget.getBoundingClientRect();
-      const scale = width / r.width; // screen px -> viewBox units
+      const scale = vw / r.width; // screen px -> viewBox units
       apply({ ...viewRef.current, x: d.x + (e.clientX - d.px) * scale, y: d.y + (e.clientY - d.py) * scale });
       return true; // the move was a pan
     },

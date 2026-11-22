@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_NAME } from "@/lib/site";
 import { CriteriaModal } from "@/components/CriteriaModal";
 import { CriteriaPanel } from "@/components/CriteriaPanel";
 import { Editorial } from "@/components/Editorial";
@@ -19,8 +20,8 @@ const description = `Só ${fmt(plStats.pass)} de ${fmt(plStats.total)} cidades p
 
 export const metadata: Metadata = {
   description,
-  openGraph: { title: "Responsabilidade gerencial", description, type: "website", locale: "pt_BR" },
-  twitter: { card: "summary_large_image", title: "Responsabilidade gerencial", description },
+  openGraph: { title: SITE_NAME, description, type: "website", locale: "pt_BR" },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description },
 };
 
 export default function Page() {

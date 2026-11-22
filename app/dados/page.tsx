@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_NAME } from "@/lib/site";
 import { Footer } from "@/components/Footer";
 import { Brand } from "@/components/Header";
 import { Kicker, pillClass } from "@/components/ui";
@@ -10,9 +11,9 @@ const description =
   "Todos os dados usados no site, em CSV e numa planilha: resultado por município, histórico, previsões, Censo e comparação entre países.";
 
 export const metadata: Metadata = {
-  title: "Dados · Responsabilidade gerencial",
+  title: `Dados · ${SITE_NAME}`,
   description,
-  openGraph: { title: "Dados · Responsabilidade gerencial", description, type: "website", locale: "pt_BR" },
+  openGraph: { title: `Dados · ${SITE_NAME}`, description, type: "website", locale: "pt_BR" },
 };
 
 const FILES = `${BASE_PATH}/arquivos`;

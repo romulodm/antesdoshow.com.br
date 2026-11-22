@@ -11,7 +11,13 @@ export function DetailPanel() {
   const { focus } = useView();
   if (!focus.uf) return null;
   return (
-    <aside className={cn(cardClass, "flex max-h-[806px] flex-col")} aria-label="Detalhes" aria-live="polite">
+    // Below the map on phones (no height cap, the page scrolls); beside it on wide screens.
+    <aside
+      id="detalhes"
+      className={cn(cardClass, "flex scroll-mt-3 flex-col xl:max-h-[806px]")}
+      aria-label="Detalhes"
+      aria-live="polite"
+    >
       {focus.cityId != null ? <CityPanel id={focus.cityId} uf={focus.uf} /> : <StatePanel uf={focus.uf} />}
     </aside>
   );

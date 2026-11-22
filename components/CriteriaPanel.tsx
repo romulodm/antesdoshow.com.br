@@ -74,7 +74,8 @@ export function CriteriaPanel() {
   const maxCriteria = stats.distribution.length - 1;
 
   return (
-    <aside className={cardClass} aria-labelledby="h-crit">
+    // After the state/city panel on phones and tablets, so what was picked on the map comes first.
+    <aside className={cn(cardClass, "order-1 xl:order-none")} aria-labelledby="h-crit">
       <div className="flex items-center justify-between gap-2">
         <CardTitle id="h-crit">O que derruba</CardTitle>
         <Pill size="sm" onClick={() => setEditorOpen(true)}>
