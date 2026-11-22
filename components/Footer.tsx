@@ -1,5 +1,6 @@
 import { BASE_PATH } from "@/lib/constants";
 import { Brand } from "./Header";
+import { PLStatusColumn } from "./PLStatusColumn";
 
 // Absolute links, so they also work from /dados.
 const SECTIONS = [
@@ -25,11 +26,6 @@ const DATA = [
   },
   { label: "População e favelas", source: "IBGE, Censo 2022", href: "https://sidra.ibge.gov.br/tabela/9884" },
   { label: "Outros países", source: "OMS, Unicef e Banco Mundial", href: "https://washdata.org/data" },
-];
-
-const AUTHOR = [
-  { label: "romulodm.dev", href: "https://romulodm.dev" },
-  { label: "Instagram @romulo_dmr", href: "https://www.instagram.com/romulo_dmr/" },
 ];
 
 function ColumnTitle({ children }: { children: React.ReactNode }) {
@@ -78,23 +74,17 @@ export function Footer() {
           </ul>
         </div>
 
-        <div>
-          <ColumnTitle>Autor</ColumnTitle>
-          <p className="mb-2.5 leading-normal">Feito por Romulo, mestrando em Engenharia de Computação na FURG.</p>
-          <ul className={linkList}>
-            {AUTHOR.map((a) => (
-              <li key={a.href}>
-                <a className={footLink} href={a.href} target="_blank" rel="noreferrer">
-                  {a.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <PLStatusColumn />
       </div>
 
       <div className="mx-[18px] flex flex-col justify-between gap-x-4 gap-y-2 border-t border-line pt-3.5 pb-[22px] text-xs xs:flex-row xs:flex-wrap xl:mx-auto xl:max-w-[1144px]">
-        <span>© 2026 Romulo · Projeto independente</span>
+        <span>
+          © 2026{" "}
+          <a href="https://romulodm.dev" target="_blank" rel="noreferrer" className="text-soft hover:text-ink">
+            @romulodm
+          </a>{" "}
+          · Projeto independente
+        </span>
         <span>Malha municipal: IBGE · Bandeiras: Pierre Lapalu (CC0) e HatScripts (MIT)</span>
       </div>
     </footer>
