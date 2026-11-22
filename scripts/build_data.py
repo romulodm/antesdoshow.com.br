@@ -16,6 +16,13 @@ Fontes (baixar para data/raw/, que não é versionado):
   dados_fcu.json             https://github.com/marioumbelino/indicators_fcus_ibge (lista nacional de favelas do Censo 2022)
 
 Versionado em data/ (pequeno):
+  censo_saneamento_2022.json % de domicílios com esgoto e com água pela rede geral, IBGE Censo 2022, usado
+                             só onde nenhuma edição do SINISA/SNIS tem o dado:
+                               esgoto: SIDRA 6805, "Rede geral, rede pluvial ou fossa ligada à rede" (c11558/46290)
+                               água:   SIDRA 6803, "Possui ligação à rede geral e a utiliza como forma principal"
+                                       (c1821/72144), só para os municípios sem dado no SINISA/SNIS
+                             https://servicodados.ibge.gov.br/api/v3/agregados/6805/periodos/2022/variaveis/1000381
+                               ?localidades=N6[all]&classificacao=11558[46290]
   fcu_pop_2022.json          população residente em favelas e comunidades urbanas por município,
                              IBGE/SIDRA tabela 9884 (Censo 2022, totais), baixada de
                              https://apisidra.ibge.gov.br/values/t/9884/n6/all/v/9612/p/2022/c86/95251/c2/6794/c58/95253/h/n
@@ -36,6 +43,7 @@ IDEB = RAW / "observatorio-educacao" / "data" / "processed" / "ideb_municipios.c
 FCU = RAW / "dados_fcu.json"
 
 FCU_POP = ROOT / "data" / "fcu_pop_2022.json"
+CENSO_SAN = ROOT / "data" / "censo_saneamento_2022.json"
 
 
 def saneamento(con):
@@ -45,6 +53,7 @@ def saneamento(con):
       2. SINISA 2024, prestadores locais/regionais
       3. SINISA 2023, base municipal (urbana + rural: GTx0001 + GTx0002 ÷ DFE0001)
       4. SNIS 2022 (AG001 / ES001 ÷ POP_TOT)
+      5. Censo 2022 do IBGE (% de domicílios ligados à rede), quando nenhum sistema acima tem o dado
     Devolve também o ano da fonte usada em cada município.
     """
     def get(ano, escopo, modulo, codigo, agg="max"):
@@ -57,6 +66,9 @@ def saneamento(con):
                 where ano={ano} and codigo_variavel='{codigo}' group by cod_ibge"""
         return pd.read_sql(q, con).set_index("cod_ibge").v
 
+    censo = json.load(open(CENSO_SAN, encoding="utf-8"))
+    censo = {k: pd.Series({int(i): v for i, v in d.items()}, dtype=float) for k, d in censo.items()}
+
     out = {}
     for modulo, total, urb, rur, snis in [
         ("agua", "GTA0019", "GTA0001", "GTA0002", "AG001"),
@@ -68,6 +80,7 @@ def saneamento(con):
             ("2023", get(2023, "BM", modulo, urb).add(get(2023, "BM", modulo, rur), fill_value=0)
                      / get(2023, "BM", modulo, "DFE0001") * 100),
             ("2022", legacy(snis, 2022) / legacy("POP_TOT", 2022) * 100),
+            ("censo", censo[modulo]),
         ]
         val = pd.Series(dtype=float)
         year = pd.Series(dtype=object)
@@ -87,7 +100,7 @@ def main():
 
     san = saneamento(con)
     mun["pct_agua"] = san["agua"]
-    mun["pct_esg"] = san["esgoto"]  # sem dado em nenhuma edição -> conta como não atendendo
+    mun["pct_esg"] = san["esgoto"]  # sem dado nem no Censo -> conta como não atendendo
     mun["agua_ano"] = san["agua_ano"]
     mun["esg_ano"] = san["esgoto_ano"]
 
@@ -136,14 +149,18 @@ def main():
     r1 = lambda v: None if pd.isna(v) else round(float(v), 1)
     rows = [[int(k), r.nome, r.uf, None if pd.isna(r["pop"]) else int(r["pop"]),
              r1(r.pct_esg), r1(r.pct_agua), r1(r.aps), r1(r.ideb), round(float(r.fav), 1),
-             int(r.n_fcu), int(bool(r["pass"]))] for k, r in mun.iterrows()]
-    payload = {"cols": ["id", "nome", "uf", "pop", "esg", "agua", "aps", "ideb", "fav", "nfcu", "pass"],
+             int(r.n_fcu), int(bool(r["pass"])),
+             # bit 1: esgoto veio do Censo 2022; bit 2: água veio do Censo 2022
+             int(r.esg_ano == "censo") | int(r.agua_ano == "censo") << 1] for k, r in mun.iterrows()]
+    payload = {"cols": ["id", "nome", "uf", "pop", "esg", "agua", "aps", "ideb", "fav", "nfcu", "pass", "censo"],
                "rows": rows}
     with open(ROOT / "data" / "mun.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
     print(f"{int(mun['pass'].sum())} de {N} municípios passam no filtro")
-    print(f"esgoto < 90%: {int((~mun.ok_esg).sum())} | sem rede declarada: {int(mun.pct_esg.isna().sum())}")
+    print(f"esgoto < 90%: {int((~mun.ok_esg).sum())} | do Censo 2022: {int((mun.esg_ano == 'censo').sum())}"
+          f" | sem dado nem no Censo: {int(mun.pct_esg.isna().sum())}")
+    print(f"água do Censo 2022: {int((mun.agua_ano == 'censo').sum())} | sem dado: {int(mun.pct_agua.isna().sum())}")
 
 
 if __name__ == "__main__":

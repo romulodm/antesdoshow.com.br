@@ -68,6 +68,16 @@ function TooltipHeader({ uf, title, subtitle }: { uf: string; title: string; sub
 }
 
 /** One criterion line: name and target, the city's value, and a ✓ / ✕ / – mark. */
+/** Marks a sanitation figure taken from the Censo 2022 because SINISA/SNIS has none. */
+function FromCenso({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <>
+      {on && <span className="mr-1.5 text-[10.5px] font-normal text-muted">Censo 2022</span>}
+      {children}
+    </>
+  );
+}
+
 function CriterionLine({
   label,
   target,
@@ -77,7 +87,7 @@ function CriterionLine({
 }: {
   label: string;
   target: string;
-  value: string;
+  value: ReactNode;
   meets: boolean;
   on: boolean;
 }) {
@@ -123,14 +133,14 @@ export function Tooltip({ tip, city, criteria: c }: { tip: TipState; city: Munic
         <CriterionLine
           label="Esgoto"
           target={`≥ ${formatThreshold("esg", c.esg.min)}`}
-          value={m.esg == null ? "sem dado" : pct(m.esg)}
+          value={m.esg == null ? "sem dado" : <FromCenso on={m.esgCenso}>{pct(m.esg)}</FromCenso>}
           meets={m.okEsg}
           on={c.esg.on}
         />
         <CriterionLine
           label="Água"
           target={`≥ ${formatThreshold("agua", c.agua.min)}`}
-          value={pct(m.agua)}
+          value={<FromCenso on={m.aguaCenso}>{pct(m.agua)}</FromCenso>}
           meets={m.okAgua}
           on={c.agua.on}
         />

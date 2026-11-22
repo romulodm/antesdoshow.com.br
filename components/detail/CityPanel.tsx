@@ -79,6 +79,8 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
                 <MeterBar value={ind.value(m)} min={target.min} scale={ind.scale} meets={meets} on={target.on} />
                 <small className="text-[11.5px] text-muted tabular-nums">
                   média {stateDe(uf)}: {formatIndicator(ind.key, context.stateAverage[ind.key])}
+                  {((ind.key === "esg" && m.esgCenso) || (ind.key === "agua" && m.aguaCenso)) &&
+                    " · Censo 2022 (sem dado no SINISA)"}
                   {!target.on && " · critério desligado"}
                 </small>
               </IndicatorRow>

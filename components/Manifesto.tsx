@@ -126,8 +126,8 @@ export function Manifesto({
         <p>
           O Brasil discute se a prefeitura pode pagar show. A pergunta que importa é outra: por que{" "}
           <strong>{fmt(stats.failEsg)} municípios</strong> ainda não coletam o esgoto de 90% da população, e{" "}
-          {fmt(stats.esgNoData)} nem sabem dizer quanto coletam? Entre {sewageRank.total} países, o Brasil é o{" "}
-          {sewageRank.position}º em saneamento.
+          {fmt(stats.esgNoData)} nem informam ao sistema nacional quanto coletam? Entre {sewageRank.total} países, o
+          Brasil é o {sewageRank.position}º em saneamento.
         </p>
         <p>
           Proibir festa é castigo. O que muda uma cidade é meta pública, dinheiro amarrado a resultado e investimento

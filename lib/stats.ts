@@ -13,8 +13,10 @@ export type Stats = {
   failAgua: number;
   failAps: number;
   failIdeb: number;
-  /** Municipalities with no sewage data in any edition. */
+  /** Municipalities with no sewage data in any edition of SINISA/SNIS (most then use the Censo 2022). */
   esgNoData: number;
+  /** Of those, municipalities with no sewage data in the Censo 2022 either (count as 0%). */
+  esgNone: number;
   /** Municipalities below 50% sewage collection (no data counts as 0%). */
   esgBelow50: number;
   /** Municipalities with at least one favela mapped by IBGE. */
@@ -62,7 +64,8 @@ export function computeStats(ms: Municipality[]): Stats {
     failAgua: count((m) => !m.okAgua),
     failAps: count((m) => !m.okAps),
     failIdeb: count((m) => !m.okIdeb),
-    esgNoData: count((m) => m.esg == null),
+    esgNoData: count((m) => m.esgCenso || m.esg == null),
+    esgNone: count((m) => m.esg == null),
     esgBelow50: count((m) => (m.esg ?? 0) < 50),
     withFavelas: count((m) => m.nfcu > 0),
     failFav: count((m) => !m.okFav),

@@ -12,7 +12,8 @@ export type CompactData = {
 
 /**
  * Raw indicators of one municipality. Percentages are 0-100, rounded to one decimal.
- * `esg` is null when no edition of the national sanitation system reports it.
+ * Sanitation comes from SINISA/SNIS; where no edition reports it, from IBGE's Censo 2022 (`esgCenso`, `aguaCenso`).
+ * `esg` is null only when neither has it.
  */
 export type MunicipalityBase = {
   id: number;
@@ -23,6 +24,9 @@ export type MunicipalityBase = {
   agua: number | null;
   aps: number | null;
   ideb: number | null;
+  /** Sewage / water figure taken from the Censo 2022 (share of households) instead of SINISA/SNIS. */
+  esgCenso: boolean;
+  aguaCenso: boolean;
   /** % of the population living in favelas (IBGE, Censo 2022). */
   fav: number;
   /** Number of favelas mapped by IBGE. */
@@ -65,6 +69,8 @@ export function decode(data: CompactData): MunicipalityBase[] {
     fav: idx("fav"),
     nfcu: idx("nfcu"),
   };
+  // Optional column: bit 1 = sewage from the Censo, bit 2 = water from the Censo.
+  const censoIdx = data.cols.indexOf("censo");
   const num = (v: unknown) => (v == null ? null : Number(v));
 
   return data.rows.map((r) => {
@@ -80,6 +86,8 @@ export function decode(data: CompactData): MunicipalityBase[] {
       ideb: num(r[I.ideb]),
       fav: Number(r[I.fav]),
       nfcu: Number(r[I.nfcu]),
+      esgCenso: censoIdx >= 0 && (Number(r[censoIdx]) & 1) === 1,
+      aguaCenso: censoIdx >= 0 && (Number(r[censoIdx]) & 2) === 2,
       key: searchKey(nome),
     };
   });

@@ -18,6 +18,10 @@ const SOURCES: { group: string; items: Source[] }[] = [
         label: "Inep, resultados do Ideb",
         href: "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados",
       },
+      {
+        label: "IBGE/SIDRA, tabelas 6805 e 6803 (esgoto e água no Censo 2022)",
+        href: "https://sidra.ibge.gov.br/tabela/6805",
+      },
       { label: "IBGE/SIDRA, tabela 9884 (favelas por município)", href: "https://sidra.ibge.gov.br/tabela/9884" },
       { label: "IBGE, API de malhas territoriais", href: "https://servicodados.ibge.gov.br/api/docs/malhas?versao=4" },
     ],
@@ -114,11 +118,12 @@ export function Methodology({ stats }: { stats: Stats }) {
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
               O texto do PL ainda pode definir fonte e ano de cada indicador. Com o Ideb 2023 no lugar do 2025, sobram
-              64 cidades. O retrato não muda: quase ninguém passa, e o esgoto é o que mais derruba.
+              65 cidades. O retrato não muda: quase ninguém passa, e o esgoto é o que mais derruba.
             </li>
             <li>
-              Município sem resposta ao sistema nacional de saneamento não é, necessariamente, município sem rede. Mas
-              sem o dado ele também não comprova a meta.
+              {fmt(stats.esgNoData)} municípios não respondem ao sistema nacional de saneamento. Para eles vale o Censo
+              2022, que conta domicílios ligados à rede, enquanto o SINISA conta a população que o prestador diz
+              atender. Os dois números são parecidos, mas não iguais.
             </li>
             <li>
               Os indicadores internacionais têm definições e anos próprios e não se comparam aos municipais. A educação,
@@ -143,8 +148,10 @@ export function Methodology({ stats }: { stats: Stats }) {
             measure="População atendida com rede de esgoto ÷ população total (GTE0023 ÷ DFE0001)."
             source={
               <>
-                SINISA 2024. Quem não informou usa o SINISA 2023 e, depois, o SNIS 2022. Os {fmt(stats.esgNoData)}{" "}
-                municípios sem dado em nenhuma edição contam como 0%.
+                SINISA 2024. Quem não informou usa o SINISA 2023, depois o SNIS 2022 e, por último, o Censo 2022 do IBGE
+                (domicílios ligados à rede geral, pluvial ou fossa ligada à rede), caso de{" "}
+                {fmt(stats.esgNoData - stats.esgNone)} municípios. Os {fmt(stats.esgNone)} sem dado nem no Censo contam
+                como 0%.
               </>
             }
           />
@@ -152,7 +159,7 @@ export function Methodology({ stats }: { stats: Stats }) {
             name="Água"
             target="≥ 90%"
             measure="População atendida com abastecimento de água ÷ população total (GTA0019 ÷ DFE0001)."
-            source="SINISA 2024, com a mesma regra de lacunas do esgoto."
+            source="SINISA 2024, com a mesma regra de lacunas do esgoto. No Censo, domicílios ligados à rede geral."
           />
           <CriterionRow
             name="Atenção Primária"

@@ -140,7 +140,7 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           municípios não informam população atendida por rede de esgoto no SINISA 2024, no SINISA 2023 nem no SNIS 2022
         </Fact>
         <Fact value={fmt(stats.esgBelow50)} tone="alert">
-          municípios coletam esgoto de menos da metade da população (contando os sem dado)
+          municípios coletam esgoto de menos da metade da população
         </Fact>
         <Fact value={pct(popShare)} tone="yes">
           dos brasileiros moram numa cidade que passaria no filtro
