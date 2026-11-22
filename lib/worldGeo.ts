@@ -64,12 +64,17 @@ function fixAntimeridian(ring: Position[]): Position[] {
 /** Projects every country and scales the map to `width` px wide. */
 export function buildWorldShapes(topo: WorldTopology, width = 1000): WorldShapes {
   const fc = feature(topo, topo.objects.countries) as FeatureCollection<Geometry>;
-  const projected = fc.features.map((f) => ({
-    iso3: String(f.id),
-    polys: polygonsOf(f.geometry).map((poly) =>
+  // One shape per country: some come in several features (Australia and its external territories), and the
+  // hover outline and zoom look a country up by its code, so they must all live in the same path.
+  const byIso = new Map<string, [number, number][][][]>();
+  for (const f of fc.features) {
+    const iso3 = String(f.id);
+    const polys = polygonsOf(f.geometry).map((poly) =>
       poly.map((ring) => fixAntimeridian(ring).map(([lon, lat]) => equalEarth(lon, lat))),
-    ),
-  }));
+    );
+    byIso.set(iso3, [...(byIso.get(iso3) ?? []), ...polys]);
+  }
+  const projected = [...byIso].map(([iso3, polys]) => ({ iso3, polys }));
 
   // The frame (lon ±180 between LAT_MIN and LAT_MAX) sets the bounds of the drawing.
   const frameLine: [number, number][] = [];

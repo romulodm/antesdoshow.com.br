@@ -1,0 +1,98 @@
+Responsabilidade gerencial: dados usados no site
+Gerado em 2026-11-22.
+
+CSV em UTF-8 com BOM, separador vírgula, decimal com ponto. Para abrir no Excel em português, prefira o
+arquivo dados-completos.xlsx, que tem uma aba por tabela.
+Células vazias: sem dado na fonte.
+
+municipios.csv (5571 linhas)
+  Resultado por município. Os 5.571 municípios com o valor de cada critério, de onde veio o dado e se cumpre as metas do PL 5870/2026. É a tabela que o mapa usa.
+  - cod_ibge: código IBGE do município (7 dígitos)
+  - nome: nome do município
+  - uf: sigla do estado
+  - regiao: região
+  - populacao_censo2022: população residente, Censo 2022
+  - esgoto_pct: % da população atendida com rede de esgoto (meta: 90)
+  - esgoto_fonte: edição usada: SINISA 2024, SINISA 2023, SNIS 2022 ou Censo 2022 (domicílios)
+  - agua_pct: % da população atendida com abastecimento de água (meta: 90)
+  - agua_fonte: edição usada, como no esgoto
+  - aps_pct: cobertura potencial da Atenção Primária, 08/2026, limitada a 100 (meta: 80)
+  - ideb_anos_iniciais_2025: Ideb 2025, anos iniciais do fundamental (meta: 7,0)
+  - ideb_rede: rede do Ideb: pública ou, quando ela não tem nota, municipal
+  - favelas_pct: % da população em favelas e comunidades urbanas, Censo 2022 (meta: menos de 5)
+  - favelas_mapeadas: número de favelas mapeadas pelo IBGE no município
+  - cumpre_*: sim ou não para cada critério, com as metas do PL
+  - criterios_cumpridos: quantos dos 5 critérios o município cumpre
+  - pode_pagar_show: sim se cumpre os 5
+  Fonte: SINISA, Ministério das Cidades, https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa
+  Fonte: SINISA e SNIS reunidos (saneamento-br-dados), https://github.com/fredferramenta/saneamento-br-dados/releases
+  Fonte: IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022), https://sidra.ibge.gov.br/tabela/6805
+  Fonte: IBGE/SIDRA, tabela 6803 (água, Censo 2022), https://sidra.ibge.gov.br/tabela/6803
+  Fonte: e-Gestor APS, Ministério da Saúde, https://relatorioaps.saude.gov.br/
+  Fonte: Inep, resultados do Ideb, https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados
+  Fonte: IBGE/SIDRA, tabela 9884 (favelas), https://sidra.ibge.gov.br/tabela/9884
+
+projecoes.csv (5571 linhas)
+  Previsões no ritmo atual. Velocidade de melhora de cada indicador e o ano em que chega à meta do PL se mantiver esse ritmo. É uma conta de 'se nada mudar', não uma previsão.
+  - *_ritmo_por_ano: variação por ano: pontos percentuais (Ideb: pontos do Ideb), mediana das variações entre cada par de anos do período
+  - *_periodo_do_ritmo: período usado: SNIS 2016-2022 ou, sem essa série, Censos 2010-2022; APS 2024-2026; Ideb 2015-2025
+  - *_ano_da_meta: ano em que chega à meta do PL a partir do dado atual; 'já cumpre', 'não chega' (ritmo parado, em queda ou depois de 2100) ou 'sem série'
+  Fonte: SINISA e SNIS reunidos (saneamento-br-dados), https://github.com/fredferramenta/saneamento-br-dados/releases
+  Fonte: IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022), https://sidra.ibge.gov.br/tabela/6805
+  Fonte: IBGE/SIDRA, tabela 1394 (esgoto, Censo 2010), https://sidra.ibge.gov.br/tabela/1394
+  Fonte: Série mensal do e-Gestor (e-gestor-aps), https://github.com/fabiodiehl0402/e-gestor-aps
+  Fonte: Ideb por município (observatorio-educacao), https://github.com/henriquesakita/observatorio-educacao
+
+historico_saneamento.csv (5571 linhas)
+  Histórico de esgoto e água (SNIS 2016-2022). % da população atendida em cada ano do SNIS, a série usada para medir o ritmo. O SINISA, a partir de 2023, usa outra definição e não entra aqui.
+  - esgoto_AAAA: % da população com rede de esgoto no ano (ES001 ÷ POP_TOT), limitado a 100
+  - agua_AAAA: % da população com abastecimento de água no ano (AG001 ÷ POP_TOT), limitado a 100
+  Fonte: SINISA e SNIS reunidos (saneamento-br-dados), https://github.com/fredferramenta/saneamento-br-dados/releases
+
+historico_aps.csv (5571 linhas)
+  Histórico da Atenção Primária (mensal, 2024-2026). Cobertura potencial da Atenção Primária em cada competência publicada, limitada a 100.
+  - aps_AAAA-MM: cobertura potencial (%) na competência
+  Fonte: e-Gestor APS, Ministério da Saúde, https://relatorioaps.saude.gov.br/
+  Fonte: Série mensal do e-Gestor (e-gestor-aps), https://github.com/fabiodiehl0402/e-gestor-aps
+
+historico_ideb.csv (5571 linhas)
+  Histórico do Ideb (2015-2025). Ideb dos anos iniciais em cada edição, na mesma rede usada no critério.
+  - rede: pública ou municipal
+  - ideb_AAAA: Ideb da edição
+  Fonte: Inep, resultados do Ideb, https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados
+  Fonte: Ideb por município (observatorio-educacao), https://github.com/henriquesakita/observatorio-educacao
+
+censo_saneamento_2022.csv (5571 linhas)
+  Esgoto e água no Censo 2022. Usado onde nenhuma edição do SINISA/SNIS tem o dado. Água só para os municípios em que foi usada.
+  - esgoto_domicilios_rede_pct: % de domicílios ligados à rede geral, pluvial ou fossa ligada à rede (SIDRA 6805, categoria 46290)
+  - agua_domicilios_rede_pct: % de domicílios que usam a rede geral como forma principal (SIDRA 6803, categoria 72144)
+  Fonte: IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022), https://sidra.ibge.gov.br/tabela/6805
+  Fonte: IBGE/SIDRA, tabela 6803 (água, Censo 2022), https://sidra.ibge.gov.br/tabela/6803
+
+censo_variacao_2010_2022.csv (2940 linhas)
+  Variação entre os Censos 2010 e 2022. Mudança em pontos percentuais na mesma categoria dos dois Censos. Dá o ritmo dos municípios sem série no SNIS.
+  - esgoto_variacao_pp: rede geral de esgoto ou pluvial, 2022 menos 2010 (SIDRA 6805/72110 e 1394/92855)
+  - agua_variacao_pp: rede geral como forma principal, 2022 menos 2010 (SIDRA 6803/72144 e 3218/92853)
+  Fonte: IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022), https://sidra.ibge.gov.br/tabela/6805
+  Fonte: IBGE/SIDRA, tabela 1394 (esgoto, Censo 2010), https://sidra.ibge.gov.br/tabela/1394
+  Fonte: IBGE/SIDRA, tabela 6803 (água, Censo 2022), https://sidra.ibge.gov.br/tabela/6803
+  Fonte: IBGE/SIDRA, tabela 3218 (água, Censo 2010), https://sidra.ibge.gov.br/tabela/3218
+
+favelas_2022.csv (5571 linhas)
+  Favelas e comunidades urbanas (Censo 2022). População que mora em favelas e comunidades urbanas, por município.
+  - populacao_em_favelas: moradores em favelas e comunidades urbanas (SIDRA 9884)
+  - favelas_mapeadas: número de favelas na lista nacional do IBGE
+  - favelas_pct: população em favelas ÷ população do município × 100
+  Fonte: IBGE/SIDRA, tabela 9884 (favelas), https://sidra.ibge.gov.br/tabela/9884
+  Fonte: Lista de favelas do Censo 2022 (indicators_fcus_ibge), https://github.com/marioumbelino/indicators_fcus_ibge
+
+paises.csv (210 linhas)
+  Comparação entre países. Indicadores usados no mapa-múndi.
+  - esgoto_pct: população com saneamento gerido com segurança (OMS/Unicef)
+  - agua_pct: população com água potável gerida com segurança (OMS/Unicef)
+  - *_ano: ano do dado
+  - educacao_pontos: nota harmonizada de testes internacionais, 2020 (Banco Mundial)
+  - saude_indice: índice de cobertura de serviços essenciais de saúde, 0 a 100, 2023 (OMS)
+  Fonte: OMS/Unicef, Joint Monitoring Programme, https://washdata.org/data
+  Fonte: Banco Mundial, Índice de Capital Humano, https://data.worldbank.org/indicator/HD.HCI.HLOS
+  Fonte: OMS, cobertura de serviços de saúde, https://www.who.int/data/gho/data/themes/topics/service-coverage

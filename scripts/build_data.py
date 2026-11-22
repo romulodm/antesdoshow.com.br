@@ -112,6 +112,8 @@ def tendencias(con, ideb, ideb_rede, ids):
         d = pd.read_csv(f, usecols=["coMunicipioIbge", "qtCobertura"])
         months.append(d.set_index("coMunicipioIbge").qtCobertura.clip(upper=100).rename(y + (m - 0.5) / 12))
     aps = pd.concat(months, axis=1)
+    hist["aps_mensal"] = aps.set_axis([f"{int(x)}-{round((x - int(x)) * 12 + 0.5):02d}" for x in aps.columns], axis=1) \
+        .reindex([k // 10 for k in ids]).set_axis(list(ids), axis=0)
     aps_slope = theil_sen(aps, list(aps.columns), 12)  # e-Gestor uses the 6-digit IBGE code
     out["aps"] = pd.Series({k: aps_slope.get(k // 10, np.nan) for k in ids}, dtype=float)
     # Charts: every third month, ending on the latest one.
@@ -128,6 +130,7 @@ def tendencias(con, ideb, ideb_rede, ids):
     out["ideb"] = pd.Series({k: (slope_pub if r == "Pública" else slope_mun).get(k, np.nan)
                              for k, r in ideb_rede.items()}, dtype=float)
     pub, mun_ = series["Pública"], series["Municipal"]
+    hist["ideb_rede"] = ideb_rede
     hist["ideb"] = pd.DataFrame(
         [(pub.loc[k] if r == "Pública" else mun_.loc[k]).rename(k) for k, r in ideb_rede.items()
          if k in (pub.index if r == "Pública" else mun_.index)])
@@ -280,10 +283,12 @@ def main():
 
     # Sewage at the bill's target: who reaches 90% by the Marco Legal deadline at the 2016-2022 pace.
     below = mun[~mun.ok_esg]
-    years = pd.Series({k: year_reached(r.pct_esg if not pd.isna(r.pct_esg) else 0, anchor_year(r.esg_ano) or 2024,
-                                       tend.at[k, "esg"], 90)
-                       for k, r in below.iterrows()})
-    no_series = tend.esg.reindex(below.index).isna()
+    # Same rule as the city panel (lib/projection.ts): no current year or no pace -> no projection.
+    anchors = below.esg_ano.map(anchor_year)
+    slopes = tend.esg.reindex(below.index).round(2)
+    no_series = anchors.isna() | slopes.isna()
+    years = pd.Series({k: year_reached(below.at[k, "pct_esg"], anchors[k], slopes[k], 90)
+                       for k in below.index[~no_series]}, dtype=float)
     resumo = {
         "esgotoAbaixo": int(len(below)),
         "esgotoChegaAte2033": int((years <= MARCO_LEGAL).sum()),
@@ -293,6 +298,9 @@ def main():
     }
     with open(ROOT / "data" / "tendencias_resumo.json", "w", encoding="utf-8") as f:
         json.dump(resumo, f, ensure_ascii=False, indent=2)
+
+    from downloads import write_downloads  # scripts/downloads.py
+    write_downloads(mun, tend, hist, year_reached, anchors={"aps": APS_ANCHOR, "ideb": IDEB_ANCHOR})
 
     # The site computes all aggregates itself (lib/stats.ts); here we only print a summary.
     N = len(mun)

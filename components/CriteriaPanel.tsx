@@ -14,26 +14,17 @@ function CriterionRow({
   total,
   note,
   on,
-  worst,
 }: {
   name: string;
   failing: number;
   total: number;
   note: string;
   on: boolean;
-  worst?: boolean;
 }) {
   return (
-    <div className={cn("grid gap-[5px]", worst && "-mx-2 rounded-lg bg-no/10 p-2", !on && "opacity-50")}>
+    <div className={cn("grid gap-[5px]", !on && "opacity-50")}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">
-          {name}
-          {worst && (
-            <span className="ml-1.5 inline-block rounded bg-no px-[5px] py-px align-[1px] text-[10.5px] font-semibold tracking-[0.04em] text-page uppercase">
-              o que mais derruba
-            </span>
-          )}
-        </span>
+        <span className="font-medium">{name}</span>
         <b className="font-semibold text-no tabular-nums">{fmt(failing)}</b>
       </div>
       <ShareBar share={(failing / total) * 100} color={on ? "bg-no" : "bg-[#555]"} />
@@ -80,7 +71,6 @@ export function CriteriaPanel() {
     aps: stats.failAps,
     ideb: stats.failIdeb,
   };
-  const worstKey = SLIDERS.filter((s) => criteria[s.key].on).sort((a, b) => failing[b.key] - failing[a.key])[0]?.key;
   const maxCriteria = stats.distribution.length - 1;
 
   return (
@@ -105,7 +95,6 @@ export function CriteriaPanel() {
             total={stats.total}
             note={`meta: ${formatThreshold(s.key, criteria[s.key].min)} · ${s.note}`}
             on={criteria[s.key].on}
-            worst={s.key === worstKey}
           />
         ))}
         <CriterionRow

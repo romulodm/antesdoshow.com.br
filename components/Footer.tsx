@@ -1,11 +1,14 @@
+import { BASE_PATH } from "@/lib/constants";
 import { Brand } from "./Header";
 
+// Absolute links, so they also work from /dados.
 const SECTIONS = [
-  { label: "Mapa", href: "#mapa" },
-  { label: "O argumento", href: "#argumento" },
-  { label: "O Brasil no mundo", href: "#mundo" },
-  { label: "Manifesto", href: "#manifesto" },
-  { label: "Metodologia", href: "#metodologia" },
+  { label: "Mapa", href: `${BASE_PATH}/#mapa` },
+  { label: "O argumento", href: `${BASE_PATH}/#argumento` },
+  { label: "O Brasil no mundo", href: `${BASE_PATH}/#mundo` },
+  { label: "Manifesto", href: `${BASE_PATH}/#manifesto` },
+  { label: "Metodologia", href: `${BASE_PATH}/#metodologia` },
+  { label: "Baixar os dados", href: `${BASE_PATH}/dados` },
 ];
 
 const DATA = [

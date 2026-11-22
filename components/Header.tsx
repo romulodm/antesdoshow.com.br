@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { BASE_PATH } from "@/lib/constants";
 import { HeaderActions } from "./HeaderActions";
 import { ShareButton } from "./ShareButton";
 import { pillClass } from "./ui";
@@ -45,6 +46,9 @@ export function Header() {
         </a>
         <a className={pillClass()} href="#metodologia">
           Metodologia
+        </a>
+        <a className={pillClass()} href={`${BASE_PATH}/dados`}>
+          Dados
         </a>
       </nav>
       <ShareButton className="ml-auto xl:ml-0" />

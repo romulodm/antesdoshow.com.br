@@ -1,0 +1,375 @@
+{
+  "gerado_em": "2026-11-22",
+  "arquivos": [
+    {
+      "arquivo": "municipios.csv",
+      "titulo": "Resultado por município",
+      "descricao": "Os 5.571 municípios com o valor de cada critério, de onde veio o dado e se cumpre as metas do PL 5870/2026. É a tabela que o mapa usa.",
+      "linhas": 5571,
+      "colunas": 21,
+      "bytes": 715134,
+      "dicionario": [
+        {
+          "coluna": "cod_ibge",
+          "descricao": "código IBGE do município (7 dígitos)"
+        },
+        {
+          "coluna": "nome",
+          "descricao": "nome do município"
+        },
+        {
+          "coluna": "uf",
+          "descricao": "sigla do estado"
+        },
+        {
+          "coluna": "regiao",
+          "descricao": "região"
+        },
+        {
+          "coluna": "populacao_censo2022",
+          "descricao": "população residente, Censo 2022"
+        },
+        {
+          "coluna": "esgoto_pct",
+          "descricao": "% da população atendida com rede de esgoto (meta: 90)"
+        },
+        {
+          "coluna": "esgoto_fonte",
+          "descricao": "edição usada: SINISA 2024, SINISA 2023, SNIS 2022 ou Censo 2022 (domicílios)"
+        },
+        {
+          "coluna": "agua_pct",
+          "descricao": "% da população atendida com abastecimento de água (meta: 90)"
+        },
+        {
+          "coluna": "agua_fonte",
+          "descricao": "edição usada, como no esgoto"
+        },
+        {
+          "coluna": "aps_pct",
+          "descricao": "cobertura potencial da Atenção Primária, 08/2026, limitada a 100 (meta: 80)"
+        },
+        {
+          "coluna": "ideb_anos_iniciais_2025",
+          "descricao": "Ideb 2025, anos iniciais do fundamental (meta: 7,0)"
+        },
+        {
+          "coluna": "ideb_rede",
+          "descricao": "rede do Ideb: pública ou, quando ela não tem nota, municipal"
+        },
+        {
+          "coluna": "favelas_pct",
+          "descricao": "% da população em favelas e comunidades urbanas, Censo 2022 (meta: menos de 5)"
+        },
+        {
+          "coluna": "favelas_mapeadas",
+          "descricao": "número de favelas mapeadas pelo IBGE no município"
+        },
+        {
+          "coluna": "cumpre_*",
+          "descricao": "sim ou não para cada critério, com as metas do PL"
+        },
+        {
+          "coluna": "criterios_cumpridos",
+          "descricao": "quantos dos 5 critérios o município cumpre"
+        },
+        {
+          "coluna": "pode_pagar_show",
+          "descricao": "sim se cumpre os 5"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "SINISA, Ministério das Cidades",
+          "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa"
+        },
+        {
+          "nome": "SINISA e SNIS reunidos (saneamento-br-dados)",
+          "url": "https://github.com/fredferramenta/saneamento-br-dados/releases"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6805"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 6803 (água, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6803"
+        },
+        {
+          "nome": "e-Gestor APS, Ministério da Saúde",
+          "url": "https://relatorioaps.saude.gov.br/"
+        },
+        {
+          "nome": "Inep, resultados do Ideb",
+          "url": "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 9884 (favelas)",
+          "url": "https://sidra.ibge.gov.br/tabela/9884"
+        }
+      ]
+    },
+    {
+      "arquivo": "projecoes.csv",
+      "titulo": "Previsões no ritmo atual",
+      "descricao": "Velocidade de melhora de cada indicador e o ano em que chega à meta do PL se mantiver esse ritmo. É uma conta de 'se nada mudar', não uma previsão.",
+      "linhas": 5571,
+      "colunas": 15,
+      "bytes": 734290,
+      "dicionario": [
+        {
+          "coluna": "*_ritmo_por_ano",
+          "descricao": "variação por ano: pontos percentuais (Ideb: pontos do Ideb), mediana das variações entre cada par de anos do período"
+        },
+        {
+          "coluna": "*_periodo_do_ritmo",
+          "descricao": "período usado: SNIS 2016-2022 ou, sem essa série, Censos 2010-2022; APS 2024-2026; Ideb 2015-2025"
+        },
+        {
+          "coluna": "*_ano_da_meta",
+          "descricao": "ano em que chega à meta do PL a partir do dado atual; 'já cumpre', 'não chega' (ritmo parado, em queda ou depois de 2100) ou 'sem série'"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "SINISA e SNIS reunidos (saneamento-br-dados)",
+          "url": "https://github.com/fredferramenta/saneamento-br-dados/releases"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6805"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 1394 (esgoto, Censo 2010)",
+          "url": "https://sidra.ibge.gov.br/tabela/1394"
+        },
+        {
+          "nome": "Série mensal do e-Gestor (e-gestor-aps)",
+          "url": "https://github.com/fabiodiehl0402/e-gestor-aps"
+        },
+        {
+          "nome": "Ideb por município (observatorio-educacao)",
+          "url": "https://github.com/henriquesakita/observatorio-educacao"
+        }
+      ]
+    },
+    {
+      "arquivo": "historico_saneamento.csv",
+      "titulo": "Histórico de esgoto e água (SNIS 2016-2022)",
+      "descricao": "% da população atendida em cada ano do SNIS, a série usada para medir o ritmo. O SINISA, a partir de 2023, usa outra definição e não entra aqui.",
+      "linhas": 5571,
+      "colunas": 17,
+      "bytes": 436392,
+      "dicionario": [
+        {
+          "coluna": "esgoto_AAAA",
+          "descricao": "% da população com rede de esgoto no ano (ES001 ÷ POP_TOT), limitado a 100"
+        },
+        {
+          "coluna": "agua_AAAA",
+          "descricao": "% da população com abastecimento de água no ano (AG001 ÷ POP_TOT), limitado a 100"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "SINISA e SNIS reunidos (saneamento-br-dados)",
+          "url": "https://github.com/fredferramenta/saneamento-br-dados/releases"
+        }
+      ]
+    },
+    {
+      "arquivo": "historico_aps.csv",
+      "titulo": "Histórico da Atenção Primária (mensal, 2024-2026)",
+      "descricao": "Cobertura potencial da Atenção Primária em cada competência publicada, limitada a 100.",
+      "linhas": 5571,
+      "colunas": 33,
+      "bytes": 1112947,
+      "dicionario": [
+        {
+          "coluna": "aps_AAAA-MM",
+          "descricao": "cobertura potencial (%) na competência"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "e-Gestor APS, Ministério da Saúde",
+          "url": "https://relatorioaps.saude.gov.br/"
+        },
+        {
+          "nome": "Série mensal do e-Gestor (e-gestor-aps)",
+          "url": "https://github.com/fabiodiehl0402/e-gestor-aps"
+        }
+      ]
+    },
+    {
+      "arquivo": "historico_ideb.csv",
+      "titulo": "Histórico do Ideb (2015-2025)",
+      "descricao": "Ideb dos anos iniciais em cada edição, na mesma rede usada no critério.",
+      "linhas": 5571,
+      "colunas": 10,
+      "bytes": 313101,
+      "dicionario": [
+        {
+          "coluna": "rede",
+          "descricao": "pública ou municipal"
+        },
+        {
+          "coluna": "ideb_AAAA",
+          "descricao": "Ideb da edição"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "Inep, resultados do Ideb",
+          "url": "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados"
+        },
+        {
+          "nome": "Ideb por município (observatorio-educacao)",
+          "url": "https://github.com/henriquesakita/observatorio-educacao"
+        }
+      ]
+    },
+    {
+      "arquivo": "censo_saneamento_2022.csv",
+      "titulo": "Esgoto e água no Censo 2022",
+      "descricao": "Usado onde nenhuma edição do SINISA/SNIS tem o dado. Água só para os municípios em que foi usada.",
+      "linhas": 5571,
+      "colunas": 5,
+      "bytes": 166237,
+      "dicionario": [
+        {
+          "coluna": "esgoto_domicilios_rede_pct",
+          "descricao": "% de domicílios ligados à rede geral, pluvial ou fossa ligada à rede (SIDRA 6805, categoria 46290)"
+        },
+        {
+          "coluna": "agua_domicilios_rede_pct",
+          "descricao": "% de domicílios que usam a rede geral como forma principal (SIDRA 6803, categoria 72144)"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6805"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 6803 (água, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6803"
+        }
+      ]
+    },
+    {
+      "arquivo": "censo_variacao_2010_2022.csv",
+      "titulo": "Variação entre os Censos 2010 e 2022",
+      "descricao": "Mudança em pontos percentuais na mesma categoria dos dois Censos. Dá o ritmo dos municípios sem série no SNIS.",
+      "linhas": 2940,
+      "colunas": 5,
+      "bytes": 89735,
+      "dicionario": [
+        {
+          "coluna": "esgoto_variacao_pp",
+          "descricao": "rede geral de esgoto ou pluvial, 2022 menos 2010 (SIDRA 6805/72110 e 1394/92855)"
+        },
+        {
+          "coluna": "agua_variacao_pp",
+          "descricao": "rede geral como forma principal, 2022 menos 2010 (SIDRA 6803/72144 e 3218/92853)"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "IBGE/SIDRA, tabela 6805 (esgoto, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6805"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 1394 (esgoto, Censo 2010)",
+          "url": "https://sidra.ibge.gov.br/tabela/1394"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 6803 (água, Censo 2022)",
+          "url": "https://sidra.ibge.gov.br/tabela/6803"
+        },
+        {
+          "nome": "IBGE/SIDRA, tabela 3218 (água, Censo 2010)",
+          "url": "https://sidra.ibge.gov.br/tabela/3218"
+        }
+      ]
+    },
+    {
+      "arquivo": "favelas_2022.csv",
+      "titulo": "Favelas e comunidades urbanas (Censo 2022)",
+      "descricao": "População que mora em favelas e comunidades urbanas, por município.",
+      "linhas": 5571,
+      "colunas": 7,
+      "bytes": 213297,
+      "dicionario": [
+        {
+          "coluna": "populacao_em_favelas",
+          "descricao": "moradores em favelas e comunidades urbanas (SIDRA 9884)"
+        },
+        {
+          "coluna": "favelas_mapeadas",
+          "descricao": "número de favelas na lista nacional do IBGE"
+        },
+        {
+          "coluna": "favelas_pct",
+          "descricao": "população em favelas ÷ população do município × 100"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "IBGE/SIDRA, tabela 9884 (favelas)",
+          "url": "https://sidra.ibge.gov.br/tabela/9884"
+        },
+        {
+          "nome": "Lista de favelas do Censo 2022 (indicators_fcus_ibge)",
+          "url": "https://github.com/marioumbelino/indicators_fcus_ibge"
+        }
+      ]
+    },
+    {
+      "arquivo": "paises.csv",
+      "titulo": "Comparação entre países",
+      "descricao": "Indicadores usados no mapa-múndi.",
+      "linhas": 210,
+      "colunas": 8,
+      "bytes": 8979,
+      "dicionario": [
+        {
+          "coluna": "esgoto_pct",
+          "descricao": "população com saneamento gerido com segurança (OMS/Unicef)"
+        },
+        {
+          "coluna": "agua_pct",
+          "descricao": "população com água potável gerida com segurança (OMS/Unicef)"
+        },
+        {
+          "coluna": "*_ano",
+          "descricao": "ano do dado"
+        },
+        {
+          "coluna": "educacao_pontos",
+          "descricao": "nota harmonizada de testes internacionais, 2020 (Banco Mundial)"
+        },
+        {
+          "coluna": "saude_indice",
+          "descricao": "índice de cobertura de serviços essenciais de saúde, 0 a 100, 2023 (OMS)"
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "OMS/Unicef, Joint Monitoring Programme",
+          "url": "https://washdata.org/data"
+        },
+        {
+          "nome": "Banco Mundial, Índice de Capital Humano",
+          "url": "https://data.worldbank.org/indicator/HD.HCI.HLOS"
+        },
+        {
+          "nome": "OMS, cobertura de serviços de saúde",
+          "url": "https://www.who.int/data/gho/data/themes/topics/service-coverage"
+        }
+      ]
+    }
+  ],
+  "xlsx_bytes": 2767069,
+  "zip_bytes": 3201720
+}

@@ -3,6 +3,7 @@ import { fmt } from "@/lib/format";
 import type { Stats } from "@/lib/stats";
 import { MIN_FOR_AVERAGE } from "@/lib/world";
 import outlook from "@/data/tendencias_resumo.json";
+import { BASE_PATH } from "@/lib/constants";
 
 type Source = { label: string; href: string };
 
@@ -246,6 +247,12 @@ export function Methodology({ stats }: { stats: Stats }) {
         </Block>
 
         <Block title="Fontes">
+          <a
+            href={`${BASE_PATH}/dados`}
+            className="mb-4 inline-flex items-center gap-2 rounded-full border border-line-strong px-3.5 py-[7px] text-[13px] font-semibold text-ink no-underline hover:bg-raised"
+          >
+            Baixar todos os dados usados ›
+          </a>
           <div className="grid gap-4 sm:grid-cols-2">
             {SOURCES.map((s) => (
               <div key={s.group}>

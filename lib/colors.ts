@@ -11,14 +11,14 @@ import type { Municipality } from "./municipality";
 export const PASS_COLOR = "#4ade80";
 
 /**
- * Cities that fail, darkest = fewest criteria met. A single warm-graphite hue, validated as an
- * ordinal ramp on the #0b0b0c page: lightness rises step by step and the darkest step still
- * reaches 2:1 contrast against the background.
+ * Cities that fail, darkest = fewest criteria met. One warm-graphite hue (OKLab hue 55°) with evenly
+ * spaced lightness, L = 0.33 → 0.81 in steps of 0.12, so neighbouring steps (2, 3, 4 criteria met)
+ * stay apart: about 1.6:1 contrast between each pair. Map labels keep a black halo for the light steps.
  */
-export const FAIL_RAMP = ["#4f4743", "#615955", "#736b67", "#867e7a", "#9a928d"] as const;
+export const FAIL_RAMP = ["#3c332e", "#5e534b", "#82746b", "#a69890", "#cabeb7"] as const;
 
-/** The "fails" color used outside the map (scoreboard bar, badges, counts). */
-export const FAIL_COLOR = FAIL_RAMP[3];
+/** The "fails" color used outside the map (scoreboard bar, badges, counts); same as --color-no. */
+export const FAIL_COLOR = "#867e7a";
 
 /** Municipalities without data for the selected indicator. */
 export const NO_DATA_COLOR = "#2e2e33";
