@@ -117,8 +117,9 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       body: (
         <>
           Fixou metas de 99% de água e 90% de coleta e tratamento de esgoto até 2033, e obrigou as empresas a provar que
-          têm dinheiro para cumpri-las. Os municípios com contrato irregular caíram de 1.106 para 363. O que falta é o
-          incentivo direto à prefeitura: não existe um ICMS do Saneamento como existe o da educação.
+          têm dinheiro para cumpri-las. Os municípios com contrato irregular caíram de 1.106 para 363. O que falta é um
+          incentivo forte à prefeitura: Minas conta estação de tratamento no ICMS Ecológico, mas o critério ambiental
+          inteiro vale 1,1 dos 25 pontos do ICMS municipal, contra no mínimo 10 da educação.
         </>
       ),
       figure: "2033",

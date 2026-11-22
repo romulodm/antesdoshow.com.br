@@ -44,7 +44,7 @@ export function Manifesto({
       body: (
         <>
           Esgoto, água, Atenção Primária e alfabetização com metas anuais, publicadas e medidas do mesmo jeito em todo o
-          país. Quem não mede não governa.
+          país. Sem número público, não há o que cobrar.
         </>
       ),
     },
@@ -53,7 +53,8 @@ export function Manifesto({
       body: (
         <>
           Parte do ICMS e das transferências federais distribuída pela melhora dos indicadores, como o Ceará faz desde
-          2007 na educação. Um ICMS do Saneamento é o próximo passo.
+          2007 na educação. O próximo passo é um ICMS do Saneamento com peso parecido: hoje ele só existe em versão
+          pequena, dentro do ICMS Ecológico de alguns estados.
         </>
       ),
     },
@@ -79,8 +80,9 @@ export function Manifesto({
       title: "Sem dado, sem dinheiro",
       body: (
         <>
-          {fmt(stats.esgNoData)} municípios não informam ao sistema nacional quanto da população tem esgoto. Informar
-          deveria ser condição para receber transferência voluntária.
+          A lei já condiciona o dinheiro federal de saneamento ao envio de dados ao SINISA (art. 50 da Lei 11.445), mas{" "}
+          {fmt(stats.esgNoData)} municípios não informam quanto da população tem esgoto. A regra precisa valer na
+          prática e se estender a toda transferência voluntária.
         </>
       ),
     },
@@ -89,7 +91,8 @@ export function Manifesto({
       body: (
         <>
           Gasto com shows limitado a uma fração da receita, mais apertada quanto mais longe a cidade estiver das metas.
-          O alerta de 3% da receita do TCE-PE já mostra o caminho.
+          Pernambuco já dá o parâmetro: o TCE emite alerta quando as contratações artísticas passam de 3% da receita
+          corrente líquida em 12 meses.
         </>
       ),
     },
@@ -130,9 +133,9 @@ export function Manifesto({
           Brasil é o {sewageRank.position}º em saneamento.
         </p>
         <p>
-          Proibir festa é castigo. O que muda uma cidade é meta pública, dinheiro amarrado a resultado e investimento
-          que dura mais do que um mandato. Uma política de responsabilidade gerencial, como a fiscal que já existe, para
-          infraestrutura, saneamento, saúde e educação.
+          Proibir festa não põe um metro de cano no chão. O que muda uma cidade é meta pública, dinheiro amarrado a
+          resultado e investimento que dura mais do que um mandato. Uma política de responsabilidade gerencial, como a
+          fiscal que já existe, para infraestrutura, saneamento, saúde e educação.
         </p>
       </div>
 

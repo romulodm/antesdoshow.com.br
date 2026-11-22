@@ -111,10 +111,10 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         </p>
         <Punch>Difícil falar em civilidade quando a água da torneira sai do mesmo rio que recebe o esgoto.</Punch>
         <p className={paragraph}>
-          Enquanto isso, boa parte do debate político gira em torno de pautas de costumes, que rendem engajamento e não
-          mudam a rotina de quem ainda vive sem esgoto. O básico quase nunca entra na pauta.
+          Enquanto isso, o debate político gasta mais energia com o que rende engajamento do que com obra de saneamento,
+          que leva anos e não aparece na foto. O básico quase nunca entra na pauta.
         </p>
-        <Punch>Primeiro água tratada. Depois a gente fala sobre banheiro trans.</Punch>
+        <Punch>Água tratada não é de direita nem de esquerda. Devia vir antes de qualquer outra briga.</Punch>
 
         <h3 className="mt-[34px] mb-3 font-display text-[22px] leading-[1.2] font-semibold tracking-[-0.01em]">
           A discussão
