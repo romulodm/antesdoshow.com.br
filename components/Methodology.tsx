@@ -204,37 +204,31 @@ export function Methodology({ stats }: { stats: Stats }) {
         </Block>
       </div>
 
-      <div className="mt-10">
-        <Block title="Quando cada cidade chega à meta">
-          <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-            <ul className="list-disc space-y-1.5 pl-5">
-              <li>
-                <b className="text-ink">Esgoto e água:</b> velocidade de melhora no SNIS de 2016 a 2022, aplicada a
-                partir do dado atual. O SINISA, que começa em 2023, mudou as definições e não entra na conta da
-                velocidade. Onde o SNIS não tem série, vale a variação entre os Censos de 2010 e 2022.
-              </li>
-              <li>
-                <b className="text-ink">Atenção Primária:</b> cobertura mensal de 2024 a 2026.{" "}
-                <b className="text-ink">Ideb:</b> edições de 2015 a 2025, na mesma rede usada no critério.
-              </li>
-              <li>
-                A velocidade é a mediana das variações entre cada par de anos, para um ano fora da curva não distorcer o
-                resultado. É uma conta de &quot;se nada mudar&quot;, não uma previsão: obra nova ou corte de verba muda
-                tudo.
-              </li>
-            </ul>
-            <p>
-              Das {fmt(outlook.esgotoAbaixo)} cidades abaixo de 90% de esgoto,{" "}
-              <b className="text-ink">{fmt(outlook.esgotoChegaAte2033)} chegam a 90% até 2033</b>, o prazo do Marco
-              Legal do Saneamento (Lei 14.026/2020), mantido o ritmo. Outras {fmt(outlook.esgotoNaoChega)} não chegam
-              até lá ou não chegam nunca, e {fmt(outlook.esgotoSemSerie)} não têm série para estimar. O painel de cada
-              cidade mostra o ano estimado em cada critério.
-            </p>
-          </div>
-        </Block>
-      </div>
-
       <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <Block title="Quando cada cidade chega à meta">
+          <p className="mb-3">
+            Das {fmt(outlook.esgotoAbaixo)} cidades abaixo de 90% de esgoto,{" "}
+            <b className="text-ink">{fmt(outlook.esgotoChegaAte2033)} chegam a 90% até 2033</b>, o prazo do Marco Legal
+            do Saneamento (Lei 14.026/2020), mantido o ritmo. Outras {fmt(outlook.esgotoNaoChega)} não chegam até lá ou
+            não chegam nunca, e {fmt(outlook.esgotoSemSerie)} não têm série para estimar.
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              <b className="text-ink">Esgoto e água:</b> velocidade de melhora no SNIS de 2016 a 2022, aplicada a partir
+              do dado atual. O SINISA, que começa em 2023, mudou as definições e não entra na conta. Sem série no SNIS,
+              vale a variação entre os Censos de 2010 e 2022.
+            </li>
+            <li>
+              <b className="text-ink">Atenção Primária:</b> cobertura mensal de 2024 a 2026.{" "}
+              <b className="text-ink">Ideb:</b> edições de 2015 a 2025, na mesma rede usada no critério.
+            </li>
+            <li>
+              A velocidade é a mediana das variações entre cada par de anos, para um ano fora da curva não distorcer o
+              resultado. É uma conta de &quot;se nada mudar&quot;: obra nova ou corte de verba muda tudo.
+            </li>
+          </ul>
+        </Block>
+
         <Block title="Comparação com outros países">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
@@ -256,31 +250,34 @@ export function Methodology({ stats }: { stats: Stats }) {
             </li>
           </ul>
         </Block>
+      </div>
 
-        <Block title="Fontes">
+      <div className="mt-10 border-t border-line pt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="m-0 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase">Fontes</h3>
           <a
             href={`${BASE_PATH}/dados`}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border border-line-strong px-3.5 py-[7px] text-[13px] font-semibold text-ink no-underline hover:bg-raised"
+            className="inline-flex items-center gap-2 rounded-full border border-line-strong px-3.5 py-[7px] text-[13px] font-semibold text-ink no-underline hover:bg-raised"
           >
             Baixar todos os dados usados ›
           </a>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {SOURCES.map((s) => (
-              <div key={s.group}>
-                <div className="mb-1 text-ink">{s.group}</div>
-                <ul className="space-y-1">
-                  {s.items.map((item) => (
-                    <li key={item.href}>
-                      <a className="text-muted hover:text-ink" href={item.href} target="_blank" rel="noreferrer">
-                        {item.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Block>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
+          {SOURCES.map((s) => (
+            <div key={s.group}>
+              <div className="mb-1.5 text-ink">{s.group}</div>
+              <ul className="space-y-1">
+                {s.items.map((item) => (
+                  <li key={item.href}>
+                    <a className="text-muted hover:text-ink" href={item.href} target="_blank" rel="noreferrer">
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
