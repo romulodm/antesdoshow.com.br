@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/cn";
+
 import { useEffect, useRef, type ReactNode } from "react";
 import { Hint, IconButton } from "./ui";
 
@@ -61,9 +63,12 @@ export function Dialog({
   title,
   description,
   footer,
+  size = "md",
   children,
 }: {
   open: boolean;
+  /** md: forms and short content; lg: charts. */
+  size?: "md" | "lg";
   /** Must be stable (useCallback). */
   onClose: () => void;
   titleId: string;
@@ -85,7 +90,12 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[min(760px,calc(100vh-32px))] w-[min(600px,100%)] flex-col rounded-2xl border border-[#303036] bg-panel shadow-[0_24px_60px_rgb(0_0_0/0.55)]"
+        className={cn(
+          "flex flex-col rounded-2xl border border-[#303036] bg-panel shadow-[0_24px_60px_rgb(0_0_0/0.55)]",
+          size === "lg"
+            ? "max-h-[calc(100vh-32px)] w-[min(1080px,100%)]"
+            : "max-h-[min(760px,calc(100vh-32px))] w-[min(600px,100%)]",
+        )}
       >
         <div className="flex items-start justify-between gap-3 px-[18px] pt-[18px] pb-2">
           <div>

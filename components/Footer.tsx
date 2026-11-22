@@ -83,7 +83,6 @@ export function Footer() {
           <a href="https://romulodm.dev" target="_blank" rel="noreferrer" className="text-soft hover:text-ink">
             @romulodm
           </a>{" "}
-          · Projeto independente
         </span>
         <span>Malha municipal: IBGE · Bandeiras: Pierre Lapalu (CC0) e HatScripts (MIT)</span>
       </div>
