@@ -44,7 +44,7 @@ function SlidersIcon() {
   );
 }
 
-/** "Mudar critérios" (opens the dialog) and the link back to the bill's criteria. */
+/** "Mudar critérios" (opens the dialog) and, once the scenario changed, the link back to the bill's criteria. */
 export function HeaderActions({ className }: { className?: string }) {
   const { setEditorOpen, isPL } = useScenario();
   return (
@@ -61,7 +61,7 @@ export function HeaderActions({ className }: { className?: string }) {
         Mudar critérios
         {!isPL && <span className="size-[7px] rounded-full bg-custom" aria-label="cenário alterado" />}
       </button>
-      <ResetToPL className="hidden md:inline" />
+      {!isPL && <ResetToPL className="hidden md:inline" />}
     </div>
   );
 }
