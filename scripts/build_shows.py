@@ -1,0 +1,323 @@
+"""
+Shows contratados por prefeituras: coleta no PNCP (Portal Nacional de Contratações Públicas).
+
+Fonte: a busca do site do PNCP (https://pncp.gov.br/api/search/), a mesma que o buscador da página usa.
+Ela não é a API documentada, mas traz, em cada contrato, o valor assinado, o fornecedor, o município
+(código IBGE) e o amparo legal. Contratação de artista sem licitação tem artigo próprio na Lei 14.133/2021:
+o Art. 74, II. É esse campo, e não palavra-chave, que decide o que conta como show.
+
+Como a busca exige todas as palavras do termo e devolve no máximo 10.000 resultados por consulta,
+o script junta vários termos e divide cada um por estado.
+
+Uso:
+  python scripts/build_shows.py                      # ano atual e anterior (atualização semanal)
+  python scripts/build_shows.py --anos 2024 2025 2026
+  python scripts/build_shows.py --anos 2025 --force  # grava mesmo se o ano encolher mais de 20%
+
+Saídas:
+  public/arquivos/shows_contratos.csv   todos os contratos de todos os anos (é também a base para as
+                                        próximas execuções: os anos não coletados são mantidos)
+  public/data/shows/resumo.json         totais por estado e por município, por ano (mapa do site)
+  public/data/shows/<UF>.json           contratos de cada município do estado (painel da cidade)
+  data/shows_manifest.json              resumo para a página /dados
+
+Só biblioteca padrão: roda igual no computador e na GitHub Action.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CSV_PATH = ROOT / "public" / "arquivos" / "shows_contratos.csv"
+SITE_DIR = ROOT / "public" / "data" / "shows"
+MANIFEST = ROOT / "data" / "shows_manifest.json"
+
+SEARCH_URL = "https://pncp.gov.br/api/search/"
+CONTRACT_URL = "https://pncp.gov.br/app"  # + item_url ("/contratos/<cnpj>/<ano>/<seq>")
+
+TERMS = ["show", "artístico", "banda", "cantor", "musical", "atração"]
+UFS = ("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO").split()
+PAGE_SIZE = 500
+MAX_RESULTS = 10_000  # the search never returns more than this per query
+PAUSE_S = 0.6  # between requests; the search never throttled at this pace in the test
+
+ARTIST_HIRING = re.compile(r"Art\.\s*74,\s*II$")  # Lei 14.133/2021, Art. 74, II
+SUSPICIOUS_ABOVE = 3_000_000  # no single show costs this; these are typos (decimal comma in the wrong place)
+SHRINK_LIMIT = 0.8  # refuse to overwrite a year that comes back with less than 80% of its contracts
+
+COLUMNS = [
+    "ano", "uf", "cod_ibge", "municipio", "orgao", "orgao_cnpj", "valor", "fornecedor", "fornecedor_cnpj",
+    "objeto", "data_assinatura", "data_publicacao", "numero_controle_pncp", "link", "suspeito",
+]
+
+
+# ---------------------------------------------------------------------------------------------------
+# Collection
+# ---------------------------------------------------------------------------------------------------
+
+def search(params: dict, retries: int = 6) -> dict:
+    """One page of the PNCP search, with backoff on throttling and network errors."""
+    url = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/json",
+        "User-Agent": "responsabilidade-gerencial/1.0 (+https://github.com/romulodm/responsabilidade-gerencial)",
+    })
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or attempt == retries - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            if attempt == retries - 1:
+                raise
+        wait = 5 * (attempt + 1)
+        print(f"    tentando de novo em {wait}s…", file=sys.stderr)
+        time.sleep(wait)
+    raise RuntimeError("unreachable")
+
+
+def clean_text(s: str | None) -> str:
+    return re.sub(r"\s+", " ", (s or "").replace("&amp;", "&")).strip()
+
+
+def to_row(item: dict) -> dict | None:
+    """A search item -> CSV row, or None when it is not a municipal artist contract."""
+    amparos = item.get("amparo_legal_nome") or []
+    if not any(ARTIST_HIRING.search(a or "") for a in amparos):
+        return None
+    if item.get("esfera_id") != "M" or item.get("cancelado") or not item.get("codigo_ibge"):
+        return None
+    valor = item.get("valor_global")
+    if valor is None:
+        return None
+    return {
+        "ano": int(item["ano"]),
+        "uf": item.get("uf") or "",
+        "cod_ibge": int(item["codigo_ibge"]),
+        "municipio": item.get("municipio_nome") or "",
+        "orgao": clean_text(item.get("orgao_nome")),
+        "orgao_cnpj": item.get("orgao_cnpj") or "",
+        "valor": round(float(valor), 2),
+        "fornecedor": clean_text(item.get("fornecedor_nome")),
+        "fornecedor_cnpj": item.get("fornecedor_ni") or "",
+        "objeto": clean_text(item.get("description"))[:600],
+        "data_assinatura": (item.get("data_assinatura") or "")[:10],
+        "data_publicacao": (item.get("data_publicacao_pncp") or "")[:10],
+        "numero_controle_pncp": item["numero_controle_pncp"],
+        "link": CONTRACT_URL + item["item_url"] if item.get("item_url") else "",
+        "suspeito": int(float(valor) > SUSPICIOUS_ABOVE),
+    }
+
+
+def collect_year(year: int) -> tuple[dict[str, dict], list[str]]:
+    """Every municipal artist contract of one year, keyed by PNCP control number."""
+    rows: dict[str, dict] = {}
+    warnings: list[str] = []
+    requests = 0
+    for term in TERMS:
+        for uf in UFS:
+            page = 1
+            while True:
+                data = search({
+                    "q": term, "tipos_documento": "contrato", "ordenacao": "-data", "status": "todos",
+                    "esferas": "M", "anos": year, "ufs": uf, "pagina": page, "tam_pagina": PAGE_SIZE,
+                })
+                requests += 1
+                items = data.get("items") or []
+                for item in items:
+                    row = to_row(item)
+                    if row and row["ano"] == year:
+                        rows[row["numero_controle_pncp"]] = row
+                total = int(data.get("total") or 0)
+                if total > MAX_RESULTS and page == 1:
+                    warnings.append(f"{year} '{term}' {uf}: {total} resultados, só os {MAX_RESULTS} primeiros vêm")
+                if not items or page * PAGE_SIZE >= min(total, MAX_RESULTS):
+                    break
+                page += 1
+                time.sleep(PAUSE_S)
+            time.sleep(PAUSE_S)
+        print(f"  {year} '{term}': {len(rows):,} contratos até aqui ({requests} consultas)")
+    return rows, warnings
+
+
+# ---------------------------------------------------------------------------------------------------
+# Storage
+# ---------------------------------------------------------------------------------------------------
+
+def read_existing() -> list[dict]:
+    if not CSV_PATH.exists():
+        return []
+    with open(CSV_PATH, encoding="utf-8-sig", newline="") as f:
+        out = []
+        for r in csv.DictReader(f):
+            r["ano"], r["cod_ibge"], r["suspeito"] = int(r["ano"]), int(r["cod_ibge"]), int(r["suspeito"])
+            r["valor"] = float(r["valor"])
+            out.append(r)
+        return out
+
+
+def write_csv(rows: list[dict]) -> None:
+    CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
+    rows = sorted(rows, key=lambda r: (r["ano"], r["uf"], r["cod_ibge"], r["numero_controle_pncp"]))
+    with open(CSV_PATH, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({**r, "valor": f"{r['valor']:.2f}"})
+
+
+def write_site_data(rows: list[dict], years: list[int], updated: str) -> dict:
+    """resumo.json (map) and one contracts file per state (city panel). Suspicious contracts are listed
+    but left out of every total."""
+    SITE_DIR.mkdir(parents=True, exist_ok=True)
+    yi = {y: i for i, y in enumerate(years)}
+    zero = lambda: [[0, 0.0] for _ in years]  # [contracts, value] per year
+
+    states: dict[str, list] = defaultdict(zero)
+    cities: dict[int, list] = defaultdict(zero)
+    suspicious = [0 for _ in years]
+    by_uf: dict[str, list] = defaultdict(list)
+
+    for r in rows:
+        i = yi.get(r["ano"])
+        if i is None:
+            continue
+        by_uf[r["uf"]].append(r)
+        if r["suspeito"]:
+            suspicious[i] += 1
+            continue
+        for bucket in (states[r["uf"]], cities[r["cod_ibge"]]):
+            bucket[i][0] += 1
+            bucket[i][1] += r["valor"]
+
+    rnd = lambda pairs: [[n, round(v)] for n, v in pairs]
+    resumo = {
+        "atualizado_em": updated,
+        "anos": years,
+        "ano_parcial": date.today().year if date.today().year in years else None,
+        "limite_suspeito": SUSPICIOUS_ABOVE,
+        "suspeitos": suspicious,
+        "estados": {uf: rnd(v) for uf, v in sorted(states.items())},
+        "cidades": {str(k): rnd(v) for k, v in sorted(cities.items())},
+    }
+    with open(SITE_DIR / "resumo.json", "w", encoding="utf-8") as f:
+        json.dump(resumo, f, ensure_ascii=False, separators=(",", ":"))
+
+    # Contracts per city, biggest first. Columns kept short: the panel shows the description and links out.
+    for uf in UFS:
+        contracts = sorted(by_uf.get(uf, []), key=lambda r: (r["cod_ibge"], -r["ano"], -r["valor"]))
+        payload = {
+            "cols": ["cod_ibge", "ano", "valor", "objeto", "fornecedor", "data", "link", "suspeito"],
+            "rows": [[r["cod_ibge"], r["ano"], round(r["valor"], 2), r["objeto"][:220], r["fornecedor"],
+                      r["data_assinatura"] or r["data_publicacao"], r["link"].removeprefix(CONTRACT_URL),
+                      r["suspeito"]] for r in contracts],
+        }
+        with open(SITE_DIR / f"{uf}.json", "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    return resumo
+
+
+def write_manifest(rows: list[dict], years: list[int], updated: str, warnings: list[str]) -> None:
+    per_year = {}
+    for y in years:
+        ok = [r for r in rows if r["ano"] == y and not r["suspeito"]]
+        per_year[str(y)] = {
+            "contratos": len(ok),
+            "valor": round(sum(r["valor"] for r in ok)),
+            "municipios": len({r["cod_ibge"] for r in ok}),
+            "suspeitos": sum(1 for r in rows if r["ano"] == y and r["suspeito"]),
+        }
+    manifest = {
+        "atualizado_em": updated,
+        "anos": per_year,
+        "avisos": warnings,
+        "arquivo": {
+            "arquivo": "shows_contratos.csv",
+            "titulo": "Shows contratados por prefeituras (PNCP)",
+            "descricao": (
+                "Cada contratação de artista sem licitação (Lei 14.133/2021, Art. 74, II) publicada por "
+                "prefeituras no PNCP, com valor, fornecedor e link para o contrato. Atualizado toda semana. "
+                "Contratos acima de R$ 3 milhões vêm marcados como suspeitos (erro de digitação provável) e "
+                "ficam fora das somas do site."
+            ),
+            "linhas": len(rows),
+            "colunas": len(COLUMNS),
+            "bytes": CSV_PATH.stat().st_size,
+            "dicionario": [
+                {"coluna": "ano", "descricao": "ano do contrato no PNCP"},
+                {"coluna": "uf, cod_ibge, municipio", "descricao": "município contratante (código IBGE de 7 dígitos)"},
+                {"coluna": "orgao, orgao_cnpj", "descricao": "órgão que contratou (prefeitura, fundação, câmara)"},
+                {"coluna": "valor", "descricao": "valor global do contrato, em reais"},
+                {"coluna": "fornecedor, fornecedor_cnpj", "descricao": "empresa ou pessoa contratada"},
+                {"coluna": "objeto", "descricao": "descrição do contrato (costuma trazer o nome do artista e o evento)"},
+                {"coluna": "data_assinatura, data_publicacao", "descricao": "datas de assinatura e de publicação no PNCP"},
+                {"coluna": "numero_controle_pncp, link", "descricao": "identificador e endereço do contrato no PNCP"},
+                {"coluna": "suspeito", "descricao": "1 se o valor passa de R$ 3 milhões (fora das somas)"},
+            ],
+            "fontes": [
+                {"nome": "PNCP, Portal Nacional de Contratações Públicas", "url": "https://pncp.gov.br/app/contratos"},
+                {"nome": "Lei 14.133/2021, Art. 74, II",
+                 "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm"},
+            ],
+        },
+    }
+    with open(MANIFEST, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------------------------------------------
+
+def main() -> None:
+    today = date.today()
+    parser = argparse.ArgumentParser(description="Coleta de shows contratados por prefeituras no PNCP")
+    parser.add_argument("--anos", type=int, nargs="+", default=[today.year - 1, today.year],
+                        help="anos a coletar (padrão: o atual e o anterior)")
+    parser.add_argument("--force", action="store_true", help="grava mesmo se um ano encolher mais de 20%%")
+    args = parser.parse_args()
+
+    existing = read_existing()
+    kept = [r for r in existing if r["ano"] not in args.anos]
+    collected: list[dict] = []
+    warnings: list[str] = []
+
+    for year in sorted(args.anos):
+        print(f"{year}: coletando…")
+        rows, w = collect_year(year)
+        warnings += w
+        before = sum(1 for r in existing if r["ano"] == year)
+        if before and len(rows) < SHRINK_LIMIT * before and not args.force:
+            sys.exit(f"{year}: vieram {len(rows):,} contratos, antes eram {before:,}. "
+                     f"Nada foi gravado (use --force se a queda for real).")
+        print(f"{year}: {len(rows):,} contratos (antes: {before:,})")
+        collected += rows.values()
+
+    rows = kept + collected
+    years = sorted({r["ano"] for r in rows})
+    updated = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    write_csv(rows)
+    resumo = write_site_data(rows, years, updated)
+    write_manifest(rows, years, updated, warnings)
+
+    for w in warnings:
+        print("AVISO:", w)
+    for y, (n_sus) in zip(years, resumo["suspeitos"]):
+        tot = sum(v[years.index(y)][1] for v in resumo["estados"].values())
+        print(f"{y}: R$ {tot / 1e6:,.0f} mi em {sum(v[years.index(y)][0] for v in resumo['estados'].values()):,} "
+              f"contratos; {n_sus} suspeitos fora da soma")
+
+
+if __name__ == "__main__":
+    main()
