@@ -8,6 +8,7 @@ const SECTIONS = [
   { label: "O argumento", href: `${BASE_PATH}/#argumento` },
   { label: "O Brasil no mundo", href: `${BASE_PATH}/#mundo` },
   { label: "Manifesto", href: `${BASE_PATH}/#manifesto` },
+  { label: "O projeto de lei", href: `${BASE_PATH}/o-projeto` },
   { label: "Metodologia", href: `${BASE_PATH}/metodologia` },
   { label: "Baixar os dados", href: `${BASE_PATH}/dados` },
 ];

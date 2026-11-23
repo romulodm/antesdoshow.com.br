@@ -174,8 +174,8 @@ export default function MethodologyPage() {
 
           <Section id="criterios" title="Os cinco critérios">
             <p className="m-0">
-              São as metas do texto do PL. Cada uma é medida com o indicador oficial que mais se aproxima do que o texto
-              pede.
+              São as metas do <a href={`${BASE_PATH}/o-projeto`}>texto do PL</a>. Cada uma é medida com o indicador
+              oficial que mais se aproxima do que o texto pede.
             </p>
             <Table
               head={["Critério", "Meta", "Como medimos", "Fonte", "Cobertura"]}

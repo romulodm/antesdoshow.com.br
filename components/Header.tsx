@@ -40,9 +40,13 @@ export function Header({ shows = false }: { shows?: boolean }) {
       <HeaderActions className="order-last w-full sm:order-none sm:w-auto" />
 
       {/* Centered on the screen, not between the side groups, whose widths differ. */}
-      <div className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-center text-[12.5px] whitespace-nowrap text-muted 2xl:block">
+      <a
+        href={`${BASE_PATH}/o-projeto`}
+        title="O que diz o projeto de lei"
+        className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-1 text-center text-[12.5px] whitespace-nowrap text-muted underline decoration-muted underline-offset-[5px] hover:bg-panel hover:text-soft hover:decoration-ink 2xl:block"
+      >
         <b className="font-semibold text-ink">PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
-      </div>
+      </a>
 
       <div className="ml-auto flex items-center gap-1.5">
         <nav aria-label="Seções" className="hidden gap-1.5 xl:flex">
