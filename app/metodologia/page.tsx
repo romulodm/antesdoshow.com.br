@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Brand } from "@/components/Header";
 import { SOURCES } from "@/components/Methodology";
+import { TocNav } from "@/components/metodologia/TocNav";
 import { Kicker, pillClass } from "@/components/ui";
 import outlook from "@/data/tendencias_resumo.json";
 import { BASE_PATH } from "@/lib/constants";
@@ -131,20 +132,7 @@ export default function MethodologyPage() {
       </header>
 
       <main className="mx-auto grid max-w-[1180px] gap-10 px-[18px] pt-10 pb-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Nesta página" className="hidden lg:block">
-          <div className="sticky top-6">
-            <div className="mb-2.5 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase">Nesta página</div>
-            <ol className="m-0 grid list-none gap-1.5 p-0 text-[13px]">
-              {SECTIONS.map((x) => (
-                <li key={x.id}>
-                  <a href={`#${x.id}`} className="text-muted no-underline hover:text-ink">
-                    {x.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </nav>
+        <TocNav sections={SECTIONS} />
 
         <article className="max-w-[76ch] min-w-0">
           <Kicker tone="world">Metodologia</Kicker>
@@ -192,7 +180,7 @@ export default function MethodologyPage() {
             <Table
               head={["Critério", "Meta", "Como medimos", "Fonte", "Cobertura"]}
               nowrap={[1]}
-              minWidth={760}
+              minWidth={640}
               rows={[
                 [
                   "Esgoto",
