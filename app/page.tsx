@@ -9,7 +9,6 @@ import { Header } from "@/components/Header";
 import { Manifesto } from "@/components/Manifesto";
 import { Methodology } from "@/components/Methodology";
 import { ScenarioProvider } from "@/components/ScenarioContext";
-import { Scoreboard } from "@/components/Scoreboard";
 import { ShowsSection } from "@/components/shows/ShowsSection";
 import { ViewProvider } from "@/components/ViewContext";
 import { WorldSection } from "@/components/world/WorldSection";
@@ -32,7 +31,8 @@ export default function Page() {
     <ViewProvider>
       <ScenarioProvider data={munData}>
         <Header shows={shows != null} />
-        <Scoreboard />
+        {/* The page title for screen readers and search; the visible count sits next to the map tabs. */}
+        <h1 className="sr-only">PL 5870/2026: quais cidades poderiam pagar show</h1>
         {/* Dashboard: criteria · map · list on wide screens; the map goes first when it stacks. */}
         <main
           id="mapa"

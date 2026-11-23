@@ -11,6 +11,7 @@ import { useView } from "../ViewContext";
 import { CitySearch } from "./CitySearch";
 import { FocusSummary } from "./FocusSummary";
 import { Legend } from "./Legend";
+import { PassCount } from "./PassCount";
 import { StateTooltip, Tooltip, type TipState } from "./Tooltip";
 import { MapStage, useCanvasMap, useMapGeometry } from "./useCanvasMap";
 
@@ -58,7 +59,10 @@ export function MapPanel() {
         "-order-1 col-span-full flex min-h-[480px] flex-col p-3 sm:min-h-[640px] xl:order-none xl:col-span-1",
       )}
     >
-      <ToggleGroup label="Camada do mapa" options={MAP_MODES} value={mode} onChange={setMode} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <ToggleGroup label="Camada do mapa" options={MAP_MODES} value={mode} onChange={setMode} />
+        <PassCount className="ml-auto" />
+      </div>
 
       <MapStage
         map={map}
