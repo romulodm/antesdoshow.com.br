@@ -14,7 +14,7 @@ Uso:
   python scripts/build_shows.py                      # ano atual e anterior (atualização semanal)
   python scripts/build_shows.py --anos 2024 2025 2026
   python scripts/build_shows.py --anos 2025 --force  # grava mesmo se o ano encolher mais de 20%
-  python scripts/build_shows.py --so-gerar           # refaz os arquivos do site a partir do CSV, sem coletar
+  python scripts/build_shows.py --so-gerar           # refaz o CSV e os arquivos do site, sem coletar
 
 Se parar no meio (queda de conexão, Ctrl+C), é só rodar de novo: cada consulta (ano, termo, estado) já
 terminada fica em .cache/shows/ por 2 dias e não é refeita.
@@ -24,7 +24,7 @@ Saídas:
                                         próximas execuções: os anos não coletados são mantidos)
   public/data/shows/resumo.json         totais por estado e por município, por ano (mapa do site)
   public/data/shows/<UF>.json           contratos de cada município do estado (painel da cidade)
-  public/data/shows/maiores.json        os 100 contratos mais caros do país, por ano e no total
+  public/data/shows/maiores.json        os 100 contratos mais caros do país, por ano e no total, e os suspeitos
   data/shows_manifest.json              resumo para a página /dados
 
 Só biblioteca padrão: roda igual no computador e na GitHub Action.
@@ -159,8 +159,38 @@ def smoke_test() -> None:
     print(f"{ok} de 10 consultas passaram.")
 
 
+# Some city halls publish text that was UTF-8 read as cp1252 or latin-1 ("ContrataÃ§Ã£o").
+def _byte_char(b: int) -> str:
+    try:
+        return bytes([b]).decode("cp1252")
+    except UnicodeDecodeError:
+        return chr(b)  # bytes cp1252 leaves undefined (0x81, 0x8d, 0x8f, 0x90, 0x9d) show up as themselves
+
+# Text may have been decoded as cp1252 or as latin-1, so continuation bytes 0x80-0x9f can appear either way.
+_TO_BYTE = {_byte_char(b): b for b in range(0x80, 0x100)} | {chr(b): b for b in range(0x80, 0xA0)}
+_CONT = "".join(re.escape(c) for c, b in _TO_BYTE.items() if b < 0xC0)
+# UTF-8 read as cp1252: a lead byte (Â-ß for 2 bytes, à-ï for 3) followed by its continuation bytes.
+_MOJIBAKE = re.compile(rf"[Â-ß][{_CONT}]|[à-ï][{_CONT}]{{2}}")
+
+def _decode(m: re.Match) -> str:
+    try:
+        return bytes(_TO_BYTE[c] for c in m.group()).decode("utf-8")
+    except (KeyError, UnicodeDecodeError):
+        return m.group()
+
+def fix_mojibake(s: str) -> str:
+    """'ContrataÃ§Ã£o' -> 'Contratação'. Leaves correct text alone (a real 'Ã' is never followed by one of
+    these continuation characters in Portuguese)."""
+    for _ in range(3):  # some text was garbled twice; each pass undoes one layer
+        fixed = _MOJIBAKE.sub(_decode, s)
+        if fixed == s:
+            break
+        s = fixed
+    return s.replace("â€", "”")  # closing quote whose last byte was lost
+
+
 def clean_text(s: str | None) -> str:
-    return re.sub(r"\s+", " ", (s or "").replace("&amp;", "&")).strip()
+    return re.sub(r"\s+", " ", fix_mojibake((s or "").replace("&amp;", "&"))).strip()
 
 
 def to_row(item: dict) -> dict | None:
@@ -273,6 +303,8 @@ def read_existing() -> list[dict]:
         for r in csv.DictReader(f):
             r["ano"], r["cod_ibge"], r["suspeito"] = int(r["ano"]), int(r["cod_ibge"]), int(r["suspeito"])
             r["valor"] = float(r["valor"])
+            for k in ("municipio", "orgao", "fornecedor", "objeto"):
+                r[k] = fix_mojibake(r[k] or "")
             out.append(r)
         return out
 
@@ -334,9 +366,14 @@ def write_site_data(rows: list[dict], years: list[int], updated: str) -> dict:
                  r["data_assinatura"] or r["data_publicacao"], r["link"].removeprefix(CONTRACT_URL)] for r in best]
 
     in_years = [r for r in rows if r["ano"] in yi]
+    suspicious_rows = sorted((r for r in in_years if r["suspeito"]), key=lambda r: (-r["valor"], r["numero_controle_pncp"]))
     maiores = {
         "cols": ["cod_ibge", "ano", "valor", "objeto", "fornecedor", "data", "link"],
         "anos": {str(y): top([r for r in in_years if r["ano"] == y]) for y in years} | {"todos": top(in_years)},
+        # Every suspicious contract (a few dozen), so the site can show them on request.
+        "suspeitos": [[r["cod_ibge"], r["ano"], round(r["valor"], 2), r["objeto"][:220], r["fornecedor"],
+                       r["data_assinatura"] or r["data_publicacao"], r["link"].removeprefix(CONTRACT_URL)]
+                      for r in suspicious_rows],
     }
     with open(SITE_DIR / "maiores.json", "w", encoding="utf-8") as f:
         json.dump(maiores, f, ensure_ascii=False, separators=(",", ":"))
@@ -375,8 +412,8 @@ def write_manifest(rows: list[dict], years: list[int], updated: str, warnings: l
             "descricao": (
                 "Cada contratação de artista sem licitação (Lei 14.133/2021, Art. 74, II) publicada por "
                 "prefeituras no PNCP, com valor, fornecedor e link para o contrato. Atualizado toda semana. "
-                "Contratos acima de R$ 3 milhões vêm marcados como suspeitos (erro de digitação provável) e "
-                "ficam fora das somas do site."
+                "Contratos acima de R$ 3 milhões vêm marcados como suspeitos e ficam fora das somas do site: "
+                "a maioria é erro de digitação evidente, mas alguns podem ser o custo de um festival inteiro."
             ),
             "linhas": len(rows),
             "colunas": len(COLUMNS),
@@ -390,7 +427,7 @@ def write_manifest(rows: list[dict], years: list[int], updated: str, warnings: l
                 {"coluna": "objeto", "descricao": "descrição do contrato (costuma trazer o nome do artista e o evento)"},
                 {"coluna": "data_assinatura, data_publicacao", "descricao": "datas de assinatura e de publicação no PNCP"},
                 {"coluna": "numero_controle_pncp, link", "descricao": "identificador e endereço do contrato no PNCP"},
-                {"coluna": "suspeito", "descricao": "1 se o valor passa de R$ 3 milhões (fora das somas)"},
+                {"coluna": "suspeito", "descricao": "1 se o valor passa de R$ 3 milhões (possível erro de digitação; fora das somas)"},
             ],
             "fontes": [
                 {"nome": "PNCP, Portal Nacional de Contratações Públicas", "url": "https://pncp.gov.br/app/contratos"},
@@ -413,6 +450,7 @@ def rebuild() -> None:
     previous = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
     updated = previous.get("atualizado_em") or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     years = sorted({r["ano"] for r in rows})
+    write_csv(rows)  # rewrites the text fixes made on reading (fix_mojibake)
     write_site_data(rows, years, updated)
     write_manifest(rows, years, updated, previous.get("avisos", []))
     print(f"Arquivos do site refeitos a partir de {len(rows):,} contratos ({years[0]}–{years[-1]}).")
