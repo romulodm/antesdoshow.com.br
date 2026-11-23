@@ -93,6 +93,59 @@ function loadContracts(uf: string): Promise<ShowContract[]> {
   return p;
 }
 
+/** Every contract of one state (all years), or null while loading. */
+export function useStateContracts(uf: string | null): ShowContract[] | null {
+  const [state, setState] = useState<{ uf: string; rows: ShowContract[] } | null>(null);
+  useEffect(() => {
+    if (!uf) return;
+    let alive = true;
+    loadContracts(uf)
+      .then((rows) => alive && setState({ uf, rows }))
+      .catch(() => alive && setState({ uf, rows: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [uf]);
+  return uf && state?.uf === uf ? state.rows : null;
+}
+
+type TopFile = { cols: string[]; anos: Record<string, (string | number)[][]> };
+let topPromise: Promise<Record<string, ShowContract[]>> | null = null;
+
+/** The most expensive contracts of the country, by year ("2025") and over every year ("todos"). */
+export function useTopContracts(): Record<string, ShowContract[]> | null {
+  const [data, setData] = useState<Record<string, ShowContract[]> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    topPromise ??= getJson<TopFile>("/data/shows/maiores.json").then((file) =>
+      Object.fromEntries(
+        Object.entries(file.anos).map(([k, rows]) => [
+          k,
+          rows.map((r) => ({
+            ibge: Number(r[0]),
+            ano: Number(r[1]),
+            valor: Number(r[2]),
+            objeto: String(r[3]),
+            fornecedor: String(r[4]),
+            data: String(r[5]),
+            link: r[6] ? PNCP + String(r[6]) : "",
+            suspeito: false,
+          })),
+        ]),
+      ),
+    );
+    topPromise
+      .then((d) => alive && setData(d))
+      .catch(() => {
+        topPromise = null;
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return data;
+}
+
 /** Contracts of one municipality (all years, biggest first within a year), or null while loading. */
 export function useCityContracts(uf: string, ibge: number): ShowContract[] | null {
   const [state, setState] = useState<{ key: string; rows: ShowContract[] } | null>(null);

@@ -1,0 +1,124 @@
+"use client";
+
+import { useMemo } from "react";
+import { cn } from "@/lib/cn";
+import { STATE_NAME, UF_BY_CODE, stateDe } from "@/lib/constants";
+import { fmt } from "@/lib/format";
+import { useStateContracts, useTopContracts, type ShowContract } from "@/lib/shows";
+import { brl, brlShort } from "@/lib/showsFormat";
+import { useScenario } from "../ScenarioContext";
+import { cardClass } from "../ui";
+import type { YearPick } from "./useShowsTotals";
+
+const TOP = 100;
+
+const ufOf = (ibge: number) => UF_BY_CODE[Math.floor(ibge / 1e5)];
+
+/**
+ * The most expensive contracts of the country, or of the open state, in the picked period. Suspicious
+ * values (above R$ 3 million) are left out, otherwise typos would fill the top. A row opens its city.
+ */
+export function TopContracts({
+  year,
+  yearLabel,
+  focusUf,
+  selectedCity,
+  onCity,
+  className,
+}: {
+  year: YearPick;
+  yearLabel: string;
+  focusUf: string | null;
+  selectedCity: number | null;
+  onCity: (ibge: number, uf: string) => void;
+  className?: string;
+}) {
+  const { byId } = useScenario();
+  const national = useTopContracts();
+  const stateRows = useStateContracts(focusUf);
+
+  const list: ShowContract[] | null = useMemo(() => {
+    if (focusUf) {
+      if (!stateRows) return null;
+      return stateRows
+        .filter((c) => !c.suspeito && (year === "todos" || c.ano === year))
+        .sort((a, b) => b.valor - a.valor)
+        .slice(0, TOP);
+    }
+    return national ? (national[String(year)] ?? []) : null;
+  }, [focusUf, stateRows, national, year]);
+
+  const place = focusUf ? STATE_NAME[focusUf] : "Brasil";
+  const sum = list?.reduce((s, c) => s + c.valor, 0) ?? 0;
+
+  return (
+    <section
+      aria-labelledby="h-top-shows"
+      className={cn(cardClass, "flex min-h-0 flex-col gap-3 overflow-hidden p-0", className)}
+    >
+      <header className="border-b border-line px-4 pt-4 pb-3">
+        <h3 id="h-top-shows" className="m-0 text-[15px] font-semibold">
+          Os {TOP} contratos mais caros
+        </h3>
+        <small className="text-[12.5px] text-muted">
+          {place} · {yearLabel}
+          {list && list.length > 0 && <> · somam {brlShort(sum)}</>}
+        </small>
+      </header>
+
+      {list == null ? (
+        <p className="m-0 px-4 pb-4 text-[13px] text-muted">Carregando…</p>
+      ) : list.length === 0 ? (
+        <p className="m-0 px-4 pb-4 text-[13px] text-muted">
+          Nenhum contrato {focusUf ? `${stateDe(focusUf)} ` : ""}em {yearLabel}.
+        </p>
+      ) : (
+        <ol className="m-0 grid min-h-0 flex-1 list-none grid-cols-[minmax(0,1fr)] gap-0.5 overflow-y-auto px-2 pb-3">
+          {list.map((c, i) => {
+            const uf = ufOf(c.ibge);
+            const city = byId.get(c.ibge);
+            return (
+              <li key={`${c.link}-${i}`} className="relative">
+                <button
+                  type="button"
+                  onClick={() => onCity(c.ibge, uf)}
+                  className={cn(
+                    "grid w-full grid-cols-[26px_minmax(0,1fr)] gap-x-1.5 rounded-lg px-2 py-2 pr-9 text-left hover:bg-hover",
+                    selectedCity === c.ibge && "bg-hover",
+                  )}
+                >
+                  <span className="pt-px text-[11px] text-muted tabular-nums">{i + 1}</span>
+                  <span className="min-w-0">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <b className="text-[13.5px] text-shows tabular-nums">{brl(c.valor)}</b>
+                      <small className="shrink-0 text-[11px] text-muted tabular-nums">{c.ano}</small>
+                    </span>
+                    <span className="block truncate text-[12.5px] font-medium">
+                      {city?.nome ?? "Município"} · {uf}
+                      {city?.pop != null && <span className="font-normal text-muted"> · {fmt(city.pop)} hab.</span>}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 text-[12px] leading-[1.4] break-words text-soft">
+                      {c.objeto || "Sem descrição"}
+                    </span>
+                  </span>
+                </button>
+                {c.link && (
+                  <a
+                    href={c.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Ver o contrato no PNCP (${brl(c.valor)}, ${city?.nome ?? uf})`}
+                    title="Ver no PNCP"
+                    className="absolute top-2 right-2 grid size-6 place-items-center rounded-md text-[13px] text-muted hover:bg-panel hover:text-ink"
+                  >
+                    ↗
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}

@@ -300,13 +300,13 @@ function CityView({ summary, totals, focus, year, yearLabel, city, onState, onBa
   );
 }
 
-export function ShowsPanel(props: Props) {
+export function ShowsPanel({ className, ...props }: Props & { className?: string }) {
   const { focus } = props;
   return (
     <aside
       id="shows-detalhes"
       aria-label="Detalhes dos gastos com shows"
-      className={cn(cardClass, "flex flex-col gap-4 xl:max-h-[calc(100vh-40px)] xl:overflow-y-auto")}
+      className={cn(cardClass, "flex flex-col gap-4 xl:max-h-[calc(100vh-40px)] xl:overflow-y-auto", className)}
     >
       {focus.cityId != null ? (
         <CityView key={focus.cityId} {...props} />

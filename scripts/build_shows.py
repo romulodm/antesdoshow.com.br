@@ -14,6 +14,7 @@ Uso:
   python scripts/build_shows.py                      # ano atual e anterior (atualização semanal)
   python scripts/build_shows.py --anos 2024 2025 2026
   python scripts/build_shows.py --anos 2025 --force  # grava mesmo se o ano encolher mais de 20%
+  python scripts/build_shows.py --so-gerar           # refaz os arquivos do site a partir do CSV, sem coletar
 
 Se parar no meio (queda de conexão, Ctrl+C), é só rodar de novo: cada consulta (ano, termo, estado) já
 terminada fica em .cache/shows/ por 2 dias e não é refeita.
@@ -23,6 +24,7 @@ Saídas:
                                         próximas execuções: os anos não coletados são mantidos)
   public/data/shows/resumo.json         totais por estado e por município, por ano (mapa do site)
   public/data/shows/<UF>.json           contratos de cada município do estado (painel da cidade)
+  public/data/shows/maiores.json        os 100 contratos mais caros do país, por ano e no total
   data/shows_manifest.json              resumo para a página /dados
 
 Só biblioteca padrão: roda igual no computador e na GitHub Action.
@@ -70,6 +72,7 @@ CACHE_DAYS = 2
 
 ARTIST_HIRING = re.compile(r"Art\.\s*74,\s*II$")  # Lei 14.133/2021, Art. 74, II
 SUSPICIOUS_ABOVE = 3_000_000  # no single show costs this; these are typos (decimal comma in the wrong place)
+TOP_N = 100  # contracts in the "most expensive" list
 SHRINK_LIMIT = 0.8  # refuse to overwrite a year that comes back with less than 80% of its contracts
 
 COLUMNS = [
@@ -288,6 +291,9 @@ def write_site_data(rows: list[dict], years: list[int], updated: str) -> dict:
     """resumo.json (map) and one contracts file per state (city panel). Suspicious contracts are listed
     but left out of every total."""
     SITE_DIR.mkdir(parents=True, exist_ok=True)
+    # Same order as the CSV, so the files come out byte-identical however the rows were obtained (fresh
+    # collection or --so-gerar) and the weekly commit only shows real changes.
+    rows = sorted(rows, key=lambda r: (r["ano"], r["uf"], r["cod_ibge"], r["numero_controle_pncp"]))
     yi = {y: i for i, y in enumerate(years)}
     zero = lambda: [[0, 0.0] for _ in years]  # [contracts, value] per year
 
@@ -321,9 +327,23 @@ def write_site_data(rows: list[dict], years: list[int], updated: str) -> dict:
     with open(SITE_DIR / "resumo.json", "w", encoding="utf-8") as f:
         json.dump(resumo, f, ensure_ascii=False, separators=(",", ":"))
 
+    # The most expensive contracts of the country, per year and over every year (suspicious ones left out).
+    def top(selection: list[dict]) -> list[list]:
+        best = sorted((r for r in selection if not r["suspeito"]), key=lambda r: (-r["valor"], r["numero_controle_pncp"]))[:TOP_N]
+        return [[r["cod_ibge"], r["ano"], round(r["valor"], 2), r["objeto"][:220], r["fornecedor"],
+                 r["data_assinatura"] or r["data_publicacao"], r["link"].removeprefix(CONTRACT_URL)] for r in best]
+
+    in_years = [r for r in rows if r["ano"] in yi]
+    maiores = {
+        "cols": ["cod_ibge", "ano", "valor", "objeto", "fornecedor", "data", "link"],
+        "anos": {str(y): top([r for r in in_years if r["ano"] == y]) for y in years} | {"todos": top(in_years)},
+    }
+    with open(SITE_DIR / "maiores.json", "w", encoding="utf-8") as f:
+        json.dump(maiores, f, ensure_ascii=False, separators=(",", ":"))
+
     # Contracts per city, biggest first. Columns kept short: the panel shows the description and links out.
     for uf in UFS:
-        contracts = sorted(by_uf.get(uf, []), key=lambda r: (r["cod_ibge"], -r["ano"], -r["valor"]))
+        contracts = sorted(by_uf.get(uf, []), key=lambda r: (r["cod_ibge"], -r["ano"], -r["valor"], r["numero_controle_pncp"]))
         payload = {
             "cols": ["cod_ibge", "ano", "valor", "objeto", "fornecedor", "data", "link", "suspeito"],
             "rows": [[r["cod_ibge"], r["ano"], round(r["valor"], 2), r["objeto"][:220], r["fornecedor"],
@@ -385,6 +405,19 @@ def write_manifest(rows: list[dict], years: list[int], updated: str, warnings: l
 
 # ---------------------------------------------------------------------------------------------------
 
+def rebuild() -> None:
+    """Site files from the existing CSV, keeping the date and warnings of the last collection."""
+    rows = read_existing()
+    if not rows:
+        sys.exit(f"{CSV_PATH} não existe ou está vazio: rode a coleta primeiro.")
+    previous = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
+    updated = previous.get("atualizado_em") or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    years = sorted({r["ano"] for r in rows})
+    write_site_data(rows, years, updated)
+    write_manifest(rows, years, updated, previous.get("avisos", []))
+    print(f"Arquivos do site refeitos a partir de {len(rows):,} contratos ({years[0]}–{years[-1]}).")
+
+
 def main() -> None:
     today = date.today()
     parser = argparse.ArgumentParser(description="Coleta de shows contratados por prefeituras no PNCP")
@@ -392,9 +425,14 @@ def main() -> None:
                         help="anos a coletar (padrão: o atual e o anterior)")
     parser.add_argument("--force", action="store_true", help="grava mesmo se um ano encolher mais de 20%%")
     parser.add_argument("--teste", action="store_true", help="só faz uma consulta para ver se o PNCP responde")
+    parser.add_argument("--so-gerar", action="store_true",
+                        help="não coleta: refaz os arquivos do site a partir do CSV que já existe")
     args = parser.parse_args()
     if args.teste:
         smoke_test()
+        return
+    if args.so_gerar:
+        rebuild()
         return
 
     existing = read_existing()

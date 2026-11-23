@@ -14,6 +14,7 @@ import { MapStage, useCanvasMap, useMapGeometry, type MapFocus } from "../map/us
 import { useScenario } from "../ScenarioContext";
 import { cardClass, ToggleGroup } from "../ui";
 import { ShowsPanel } from "./ShowsPanel";
+import { TopContracts } from "./TopContracts";
 import { useShowsTotals, type Measure, type ShowsTotals, type YearPick } from "./useShowsTotals";
 
 const MEASURES: { id: Measure; label: string }[] = [
@@ -239,10 +240,11 @@ export function ShowsExplorer() {
   const scale = focus.uf ? totals?.cityScale : totals?.stateScale;
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
+    // Wide screens: top contracts | map | panel. Below 2xl the list moves under the map.
+    <div className="mt-6 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[340px_minmax(0,1fr)_360px]">
       <section
         aria-label="Mapa dos gastos com shows"
-        className={cn(cardClass, "flex min-h-[480px] flex-col p-3 sm:min-h-[620px]")}
+        className={cn(cardClass, "flex min-h-[480px] flex-col p-3 sm:min-h-[620px] 2xl:col-start-2 2xl:row-start-1")}
       >
         <div className="flex flex-wrap items-center gap-2">
           <ToggleGroup
@@ -282,6 +284,7 @@ export function ShowsExplorer() {
 
       {summary && totals ? (
         <ShowsPanel
+          className="2xl:col-start-3 2xl:row-start-1"
           summary={summary}
           totals={totals}
           focus={focus}
@@ -295,6 +298,17 @@ export function ShowsExplorer() {
         />
       ) : (
         <div className={cn(cardClass, "text-muted")}>Carregando…</div>
+      )}
+
+      {summary && (
+        <TopContracts
+          year={picked}
+          yearLabel={yearLabel}
+          focusUf={focus.uf}
+          selectedCity={focus.cityId}
+          onCity={selectCity}
+          className="max-h-[560px] xl:col-span-2 2xl:col-span-1 2xl:col-start-1 2xl:row-start-1 2xl:max-h-[calc(100vh-40px)]"
+        />
       )}
 
       {summary && totals && <ShowsTooltip tip={tip} totals={totals} yearLabel={yearLabel} />}
