@@ -8,7 +8,7 @@ import { BASE_PATH } from "@/lib/constants";
 
 type Source = { label: string; href: string };
 
-const SOURCES: { group: string; items: Source[] }[] = [
+export const SOURCES: { group: string; items: Source[] }[] = [
   {
     group: "Municípios",
     items: [
@@ -116,6 +116,12 @@ export function Methodology({ stats }: { stats: Stats }) {
         IBGE. Quem não tem o dado não comprova a meta. As tabelas e o código estão{" "}
         <a href={`${BASE_PATH}/dados`}>para baixar</a>, e os limites de cada fonte estão logo abaixo.
       </p>
+      <a
+        href={`${BASE_PATH}/metodologia`}
+        className="-mt-4 mb-8 inline-flex items-center gap-2 rounded-full border border-line-strong px-3.5 py-[7px] text-[13px] font-semibold text-ink no-underline hover:bg-raised"
+      >
+        Ler a metodologia completa: fontes, dados que faltam e outras regras ›
+      </a>
 
       <div className="grid gap-8 md:grid-cols-2">
         <Block title="Como a conta foi feita">

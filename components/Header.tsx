@@ -52,7 +52,7 @@ export function Header({ shows = false }: { shows?: boolean }) {
           <a className={pillClass()} href="#manifesto">
             Manifesto
           </a>
-          <a className={pillClass()} href="#metodologia">
+          <a className={pillClass()} href={`${BASE_PATH}/metodologia`}>
             Metodologia
           </a>
           <a className={pillClass()} href={`${BASE_PATH}/dados`}>
