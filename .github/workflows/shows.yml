@@ -1,0 +1,57 @@
+# Atualiza os shows contratados por prefeituras (PNCP) toda segunda-feira e publica se algo mudou.
+# Também pode ser rodada à mão em Actions > "Atualizar shows (PNCP)" > Run workflow, escolhendo os anos.
+name: Atualizar shows (PNCP)
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # segunda, 06:17 em Brasília
+  workflow_dispatch:
+    inputs:
+      anos:
+        description: "Anos separados por espaço (vazio = o atual e o anterior)"
+        required: false
+        default: ""
+      force:
+        description: "Gravar mesmo se um ano encolher mais de 20%"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shows
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Coletar no PNCP
+        env:
+          ANOS: ${{ inputs.anos }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          if [ -n "$ANOS" ]; then args+=(--anos $ANOS); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          python scripts/build_shows.py "${args[@]}"
+
+      - name: Publicar se mudou
+        run: |
+          git add public/arquivos/shows_contratos.csv public/data/shows data/shows_manifest.json
+          if git diff --staged --quiet; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: update PNCP shows ($(date -u +%Y-%m-%d))"
+          git push

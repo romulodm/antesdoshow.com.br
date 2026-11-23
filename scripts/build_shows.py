@@ -10,9 +10,13 @@ Como a busca exige todas as palavras do termo e devolve no máximo 10.000 result
 o script junta vários termos e divide cada um por estado.
 
 Uso:
+  python scripts/build_shows.py --teste              # uma consulta só, para ver se o PNCP responde
   python scripts/build_shows.py                      # ano atual e anterior (atualização semanal)
   python scripts/build_shows.py --anos 2024 2025 2026
   python scripts/build_shows.py --anos 2025 --force  # grava mesmo se o ano encolher mais de 20%
+
+Se parar no meio (queda de conexão, Ctrl+C), é só rodar de novo: cada consulta (ano, termo, estado) já
+terminada fica em .cache/shows/ por 2 dias e não é refeita.
 
 Saídas:
   public/arquivos/shows_contratos.csv   todos os contratos de todos os anos (é também a base para as
@@ -27,11 +31,12 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
+import socket
 import json
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -46,11 +51,22 @@ MANIFEST = ROOT / "data" / "shows_manifest.json"
 SEARCH_URL = "https://pncp.gov.br/api/search/"
 CONTRACT_URL = "https://pncp.gov.br/app"  # + item_url ("/contratos/<cnpj>/<ano>/<seq>")
 
-TERMS = ["show", "artístico", "banda", "cantor", "musical", "atração"]
+# The search matches words with stemming ("artístico" also finds artista/artística, "cantor" finds cantora)
+# and ANDs the words of a term, so each term is a separate query. Chosen on a sample (PE and RS, 2024): these
+# ten find ~99% of the artist contracts that 23 candidate terms found together; the six first used found 89%.
+# Left out: "evento" (adds mostly fairs, talks and room rentals, not shows), "atração", "festa", "dupla",
+# "dj", "forró", "trio", "orquestra" (each adds less than 0.2% on top of the others).
+TERMS = ["show", "artístico", "banda", "cantor", "musical", "apresentação", "música", "grupo", "espetáculo", "carnaval"]
 UFS = ("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO").split()
-PAGE_SIZE = 500
+PAGE_SIZE = 500  # the most the search accepts; the dropped connections happen before any answer, whatever the size
 MAX_RESULTS = 10_000  # the search never returns more than this per query
-PAUSE_S = 0.6  # between requests; the search never throttled at this pace in the test
+PAUSE_S = 1.5  # between requests
+RETRIES = 30
+
+# Each finished (year, term, state) query is saved here, so a run that stops resumes where it was.
+# Entries older than CACHE_DAYS are fetched again (the weekly update must see new contracts).
+CACHE_DIR = ROOT / ".cache" / "shows"
+CACHE_DAYS = 2
 
 ARTIST_HIRING = re.compile(r"Art\.\s*74,\s*II$")  # Lei 14.133/2021, Art. 74, II
 SUSPICIOUS_ABOVE = 3_000_000  # no single show costs this; these are typos (decimal comma in the wrong place)
@@ -66,27 +82,78 @@ COLUMNS = [
 # Collection
 # ---------------------------------------------------------------------------------------------------
 
-def search(params: dict, retries: int = 6) -> dict:
-    """One page of the PNCP search, with backoff on throttling and network errors."""
-    url = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
-    req = urllib.request.Request(url, headers={
-        "Accept": "application/json",
-        "User-Agent": "responsabilidade-gerencial/1.0 (+https://github.com/romulodm/responsabilidade-gerencial)",
-    })
+# One kept-alive connection, reused for every request, like a browser does. Opening a new connection per
+# request, about half of them were reset at once (the PNCP seems to have more than one server behind
+# the address, and not all of them accept the connection). When the connection drops, a new one is
+# opened after a short pause: an immediate reset is not throttling, so there is no point in waiting long.
+_HOST = urllib.parse.urlsplit(SEARCH_URL).netloc
+_PATH = urllib.parse.urlsplit(SEARCH_URL).path
+_HEADERS = {
+    "Accept": "application/json",
+    "Connection": "keep-alive",
+    "User-Agent": "responsabilidade-gerencial/1.0 (+https://github.com/romulodm/responsabilidade-gerencial)",
+}
+_conn: http.client.HTTPSConnection | None = None
+
+
+def _get(url: str) -> tuple[int, bytes]:
+    global _conn
+    if _conn is None:
+        _conn = http.client.HTTPSConnection(_HOST, timeout=60)
+    try:
+        _conn.request("GET", url, headers=_HEADERS)
+        r = _conn.getresponse()
+        body = r.read()
+        if r.getheader("Connection", "").lower() == "close":
+            _conn.close()
+            _conn = None
+        return r.status, body
+    except Exception:
+        _conn.close()
+        _conn = None
+        raise
+
+
+def search(params: dict, retries: int = RETRIES) -> dict:
+    """One page of the PNCP search. Dropped connections are retried quickly; 429/5xx with a growing wait."""
+    url = f"{_PATH}?{urllib.parse.urlencode(params)}"
     for attempt in range(retries):
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                return json.loads(r.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            if e.code not in (429, 500, 502, 503, 504) or attempt == retries - 1:
-                raise
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-            if attempt == retries - 1:
-                raise
-        wait = 5 * (attempt + 1)
-        print(f"    tentando de novo em {wait}s…", file=sys.stderr)
+            status, body = _get(url)
+            if status == 200:
+                return json.loads(body.decode("utf-8"))
+            if status not in (429, 500, 502, 503, 504):
+                raise RuntimeError(f"PNCP respondeu HTTP {status}: {body[:200]!r}")
+            reason, wait = f"HTTP {status}", min(60, 10 * (attempt + 1))
+        # ConnectionResetError and friends are OSError; RemoteDisconnected is an http.client error.
+        except (OSError, http.client.HTTPException, json.JSONDecodeError) as e:
+            reason, wait = type(e).__name__, 2  # immediate and random: waiting longer does not help
+        if attempt == retries - 1:
+            raise RuntimeError(f"PNCP não respondeu depois de {retries} tentativas ({reason})")
+        if attempt >= 5:  # a few quick resets are routine; only report the persistent ones
+            print(f"    {reason}; tentativa {attempt + 2} em {wait}s…", file=sys.stderr, flush=True)
         time.sleep(wait)
     raise RuntimeError("unreachable")
+
+
+def smoke_test() -> None:
+    """Ten queries in a row, like the real run, to check the PNCP keeps answering from this machine."""
+    year = date.today().year - 1
+    ips = sorted({a[4][0] for a in socket.getaddrinfo(_HOST, 443, proto=socket.IPPROTO_TCP)})
+    print(f"{_HOST} -> {', '.join(ips)}")
+    ok = 0
+    for i, uf in enumerate(["PE", "SP", "MG", "BA", "SC", "RS", "CE", "PR", "GO", "PA"]):
+        start = time.time()
+        try:
+            data = search({"q": "show", "tipos_documento": "contrato", "ordenacao": "-data", "status": "todos",
+                           "esferas": "M", "anos": year, "ufs": uf, "pagina": 1, "tam_pagina": PAGE_SIZE},
+                          retries=4)
+            ok += 1
+            print(f"  {i + 1:2}. {uf}: ok, {data.get('total')} resultados ({time.time() - start:.1f}s)")
+        except Exception as e:  # noqa: BLE001 - this is a diagnostic
+            print(f"  {i + 1:2}. {uf}: FALHOU ({e}, {time.time() - start:.1f}s)")
+        time.sleep(PAUSE_S)
+    print(f"{ok} de 10 consultas passaram.")
 
 
 def clean_text(s: str | None) -> str:
@@ -122,34 +189,72 @@ def to_row(item: dict) -> dict | None:
     }
 
 
-def collect_year(year: int) -> tuple[dict[str, dict], list[str]]:
+def query(year: int, term: str, uf: str, warnings: list[str]) -> tuple[list[dict], int]:
+    """Every page of one (year, term, state) query: the artist contracts found and the number of requests."""
+    found: list[dict] = []
+    page = 1
+    while True:
+        data = search({
+            "q": term, "tipos_documento": "contrato", "ordenacao": "-data", "status": "todos",
+            "esferas": "M", "anos": year, "ufs": uf, "pagina": page, "tam_pagina": PAGE_SIZE,
+        })
+        items = data.get("items") or []
+        found += [r for r in map(to_row, items) if r and r["ano"] == year]
+        total = int(data.get("total") or 0)
+        if total > MAX_RESULTS and page == 1:
+            warnings.append(f"{year} '{term}' {uf}: {total} resultados, só os {MAX_RESULTS} primeiros vêm")
+        if not items or page * PAGE_SIZE >= min(total, MAX_RESULTS):
+            return found, page
+        page += 1
+        time.sleep(PAUSE_S)
+
+
+def cached_query(year: int, term: str, uf: str, warnings: list[str]) -> tuple[list[dict], int]:
+    path = CACHE_DIR / str(year) / f"{term}_{uf}.json"
+    if path.exists() and time.time() - path.stat().st_mtime < CACHE_DAYS * 86400:
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        warnings += cached["avisos"]
+        return cached["linhas"], 0
+    w: list[str] = []
+    found, requests = query(year, term, uf, w)
+    warnings += w
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"linhas": found, "avisos": w}, ensure_ascii=False), encoding="utf-8")
+    time.sleep(PAUSE_S)
+    return found, requests
+
+
+class Progress:
+    """Counts finished (year, term, state) queries and estimates the time left from the ones fetched now."""
+
+    def __init__(self, total: int):
+        self.total, self.done, self.fetched, self.start = total, 0, 0, time.time()
+
+    def step(self, fetched: bool) -> str:
+        self.done += 1
+        self.fetched += fetched
+        left = ""
+        if self.fetched:
+            per = (time.time() - self.start) / self.fetched
+            mins = round(per * (self.total - self.done) / 60)
+            left = f", faltam ~{mins // 60}h{mins % 60:02d}" if mins >= 60 else f", faltam ~{mins} min"
+        return f"[{self.done}/{self.total}{left}]"
+
+
+def collect_year(year: int, progress: Progress) -> tuple[dict[str, dict], list[str]]:
     """Every municipal artist contract of one year, keyed by PNCP control number."""
     rows: dict[str, dict] = {}
     warnings: list[str] = []
     requests = 0
     for term in TERMS:
         for uf in UFS:
-            page = 1
-            while True:
-                data = search({
-                    "q": term, "tipos_documento": "contrato", "ordenacao": "-data", "status": "todos",
-                    "esferas": "M", "anos": year, "ufs": uf, "pagina": page, "tam_pagina": PAGE_SIZE,
-                })
-                requests += 1
-                items = data.get("items") or []
-                for item in items:
-                    row = to_row(item)
-                    if row and row["ano"] == year:
-                        rows[row["numero_controle_pncp"]] = row
-                total = int(data.get("total") or 0)
-                if total > MAX_RESULTS and page == 1:
-                    warnings.append(f"{year} '{term}' {uf}: {total} resultados, só os {MAX_RESULTS} primeiros vêm")
-                if not items or page * PAGE_SIZE >= min(total, MAX_RESULTS):
-                    break
-                page += 1
-                time.sleep(PAUSE_S)
-            time.sleep(PAUSE_S)
-        print(f"  {year} '{term}': {len(rows):,} contratos até aqui ({requests} consultas)")
+            found, n = cached_query(year, term, uf, warnings)
+            requests += n
+            for r in found:
+                rows[r["numero_controle_pncp"]] = r
+            tag = progress.step(n > 0)
+            print(f"    {tag} {year} '{term}' {uf}: {len(found):,}" + ("" if n else " (já coletado)"), flush=True)
+        print(f"  {year} '{term}': {len(rows):,} contratos até aqui ({requests} consultas)", flush=True)
     return rows, warnings
 
 
@@ -286,16 +391,21 @@ def main() -> None:
     parser.add_argument("--anos", type=int, nargs="+", default=[today.year - 1, today.year],
                         help="anos a coletar (padrão: o atual e o anterior)")
     parser.add_argument("--force", action="store_true", help="grava mesmo se um ano encolher mais de 20%%")
+    parser.add_argument("--teste", action="store_true", help="só faz uma consulta para ver se o PNCP responde")
     args = parser.parse_args()
+    if args.teste:
+        smoke_test()
+        return
 
     existing = read_existing()
     kept = [r for r in existing if r["ano"] not in args.anos]
     collected: list[dict] = []
     warnings: list[str] = []
 
+    progress = Progress(len(args.anos) * len(TERMS) * len(UFS))
     for year in sorted(args.anos):
         print(f"{year}: coletando…")
-        rows, w = collect_year(year)
+        rows, w = collect_year(year, progress)
         warnings += w
         before = sum(1 for r in existing if r["ano"] == year)
         if before and len(rows) < SHRINK_LIMIT * before and not args.force:
