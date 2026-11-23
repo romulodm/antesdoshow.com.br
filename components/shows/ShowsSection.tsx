@@ -34,8 +34,10 @@ export function ShowsSection({ manifest }: { manifest: ShowsManifest }) {
           </p>
           <p className="text-[15px] text-muted">
             O mapa mostra o mínimo, não o total: muitas prefeituras pequenas ainda não publicam seus contratos no PNCP.
-            Uma cidade em cinza não quer dizer que não houve show. Contratos acima de R$ 3 milhões, quase sempre erro de
-            digitação no valor, aparecem na lista da cidade mas ficam fora das somas. A base é atualizada toda semana.
+            Uma cidade em cinza não quer dizer que não houve show. Contratos acima de R$ 3 milhões ficam fora das somas:
+            a maioria é erro de digitação evidente, com shows de centenas de milhões em cidades pequenas, mas alguns
+            podem ser o custo de um festival inteiro. Para vê-los, ligue &ldquo;Mostrar possíveis erros de
+            digitação&rdquo; na lista dos contratos mais caros. A base é atualizada toda semana.
           </p>
         </div>
       </div>

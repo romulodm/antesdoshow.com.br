@@ -109,31 +109,37 @@ export function useStateContracts(uf: string | null): ShowContract[] | null {
   return uf && state?.uf === uf ? state.rows : null;
 }
 
-type TopFile = { cols: string[]; anos: Record<string, (string | number)[][]> };
-let topPromise: Promise<Record<string, ShowContract[]>> | null = null;
+type TopFile = { cols: string[]; anos: Record<string, (string | number)[][]>; suspeitos?: (string | number)[][] };
+export type TopContractsData = {
+  /** The most expensive non-suspicious contracts, by year ("2025") and over every year ("todos"). */
+  anos: Record<string, ShowContract[]>;
+  /** Every suspicious contract (above the limit), all years, biggest first. */
+  suspeitos: ShowContract[];
+};
+let topPromise: Promise<TopContractsData> | null = null;
 
-/** The most expensive contracts of the country, by year ("2025") and over every year ("todos"). */
-export function useTopContracts(): Record<string, ShowContract[]> | null {
-  const [data, setData] = useState<Record<string, ShowContract[]> | null>(null);
+const topRow =
+  (suspeito: boolean) =>
+  (r: (string | number)[]): ShowContract => ({
+    ibge: Number(r[0]),
+    ano: Number(r[1]),
+    valor: Number(r[2]),
+    objeto: String(r[3]),
+    fornecedor: String(r[4]),
+    data: String(r[5]),
+    link: r[6] ? PNCP + String(r[6]) : "",
+    suspeito,
+  });
+
+/** The most expensive contracts of the country (maiores.json), or null while loading. */
+export function useTopContracts(): TopContractsData | null {
+  const [data, setData] = useState<TopContractsData | null>(null);
   useEffect(() => {
     let alive = true;
-    topPromise ??= getJson<TopFile>("/data/shows/maiores.json").then((file) =>
-      Object.fromEntries(
-        Object.entries(file.anos).map(([k, rows]) => [
-          k,
-          rows.map((r) => ({
-            ibge: Number(r[0]),
-            ano: Number(r[1]),
-            valor: Number(r[2]),
-            objeto: String(r[3]),
-            fornecedor: String(r[4]),
-            data: String(r[5]),
-            link: r[6] ? PNCP + String(r[6]) : "",
-            suspeito: false,
-          })),
-        ]),
-      ),
-    );
+    topPromise ??= getJson<TopFile>("/data/shows/maiores.json").then((file) => ({
+      anos: Object.fromEntries(Object.entries(file.anos).map(([k, rows]) => [k, rows.map(topRow(false))])),
+      suspeitos: (file.suspeitos ?? []).map(topRow(true)),
+    }));
     topPromise
       .then((d) => alive && setData(d))
       .catch(() => {

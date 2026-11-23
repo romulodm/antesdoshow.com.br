@@ -199,6 +199,7 @@ export function ShowsExplorer() {
     [selectCity, selectState],
   );
   const [measure, setMeasure] = useState<Measure>("hab");
+  const [showSuspicious, setShowSuspicious] = useState(false);
   const [tip, setTip] = useState<Tip>(null);
 
   // Default year: the last complete one.
@@ -307,6 +308,7 @@ export function ShowsExplorer() {
           onState={selectState}
           onCity={selectCity}
           onBack={back}
+          showSuspicious={showSuspicious}
         />
       ) : (
         <div className={cn(cardClass, "text-muted")}>Carregando…</div>
@@ -319,6 +321,8 @@ export function ShowsExplorer() {
           focusUf={focus.uf}
           selectedCity={focus.cityId}
           onCity={selectCity}
+          showSuspicious={showSuspicious}
+          onShowSuspicious={setShowSuspicious}
           className="max-h-[560px] xl:col-span-2 2xl:col-span-1 2xl:col-start-1 2xl:row-start-1 2xl:max-h-[calc(100vh-40px)]"
         />
       )}

@@ -27,6 +27,8 @@ type Props = {
   onState: (uf: string | null) => void;
   onCity: (id: number, uf: string) => void;
   onBack: () => void;
+  /** List contracts above the suspicious limit in the city (dimmed, out of the sum). */
+  showSuspicious: boolean;
 };
 
 const valueOf = (p: Place, measure: Measure) => (measure === "hab" ? brl(p.perCapita) : brlShort(p.valor));
@@ -143,8 +145,8 @@ function BrazilView({ summary, totals, yearLabel, measure, onState }: Props) {
       />
       {totals.suspicious > 0 && (
         <p className="m-0 text-[12px] text-muted">
-          {fmt(totals.suspicious)} contratos acima de {brlShort(summary.limite_suspeito)} ficaram fora das somas: são
-          quase sempre erro de digitação no valor.
+          {fmt(totals.suspicious)} contratos acima de {brlShort(summary.limite_suspeito)} ficaram fora das somas. A
+          maioria é erro de digitação evidente; alguns podem ser o custo de um festival inteiro.
         </p>
       )}
       <SourceNote summary={summary} />
@@ -205,15 +207,15 @@ function StateView({ summary, totals, focus, yearLabel, measure, onCity, onState
 
 function ContractRow({ c }: { c: ShowContract }) {
   return (
-    <li className={cn("min-w-0 rounded-lg border border-line px-3 py-2.5", c.suspeito && "opacity-60")}>
+    <li className={cn("min-w-0 rounded-lg border border-line px-3 py-2.5", c.suspeito && "opacity-55")}>
       <div className="flex items-baseline justify-between gap-3">
-        <b className="text-[14px] tabular-nums">{brl(c.valor)}</b>
+        <b className={cn("text-[14px] tabular-nums", c.suspeito && "text-soft")}>{brl(c.valor)}</b>
         <small className="text-[11.5px] text-muted tabular-nums">
           {c.data ? new Date(`${c.data}T12:00:00`).toLocaleDateString("pt-BR") : c.ano}
         </small>
       </div>
       {c.suspeito && (
-        <small className="block text-[11.5px] text-shows">Valor provavelmente digitado errado; fora da soma.</small>
+        <small className="block text-[11.5px] text-shows">Possível erro de digitação · fora da soma</small>
       )}
       <p className="mt-1 mb-0 line-clamp-3 text-[12.5px] leading-[1.45] break-words text-body">
         {c.objeto || "Sem descrição"}
@@ -230,11 +232,15 @@ function ContractRow({ c }: { c: ShowContract }) {
   );
 }
 
-function CityView({ summary, totals, focus, year, yearLabel, city, onState, onBack }: Props) {
+function CityView({ summary, totals, focus, year, yearLabel, city, onState, onBack, showSuspicious }: Props) {
   const uf = focus.uf!;
   const contracts = useCityContracts(uf, focus.cityId!);
   const place = totals.cities.get(focus.cityId!);
-  const inPeriod = contracts?.filter((c) => year === "todos" || c.ano === year).sort((a, b) => b.valor - a.valor);
+  const inPeriod = contracts
+    ?.filter((c) => (year === "todos" || c.ano === year) && (showSuspicious || !c.suspeito))
+    .sort((a, b) => b.valor - a.valor);
+  const hidden =
+    contracts?.filter((c) => (year === "todos" || c.ano === year) && c.suspeito && !showSuspicious).length ?? 0;
   const [all, setAll] = useState(false);
   const shown = all ? inPeriod : inPeriod?.slice(0, TOP);
 
@@ -291,6 +297,16 @@ function CityView({ summary, totals, focus, year, yearLabel, city, onState, onBa
           )}
         </div>
       ) : null}
+
+      {hidden > 0 && (
+        <p className="m-0 text-[12px] leading-[1.5] text-muted">
+          {hidden === 1
+            ? "1 contrato acima de R$ 3 mi está oculto"
+            : `${fmt(hidden)} contratos acima de R$ 3 mi estão ocultos`}{" "}
+          (possível erro de digitação). Para ver, ligue &ldquo;Mostrar possíveis erros de digitação&rdquo; na lista dos
+          contratos mais caros.
+        </p>
+      )}
 
       <button type="button" onClick={() => onState(uf)} className="self-start text-[12.5px] text-soft hover:text-ink">
         Ver as outras cidades {stateDe(uf)}
