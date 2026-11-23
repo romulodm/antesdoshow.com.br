@@ -1,7 +1,6 @@
 import { cn } from "@/lib/cn";
 import { BASE_PATH } from "@/lib/constants";
 import { HeaderActions } from "./HeaderActions";
-import { ShareButton } from "./ShareButton";
 import { pillClass } from "./ui";
 
 /** Funnel icon used as the site logo. */
@@ -26,20 +25,26 @@ export function Brand({ className }: { className?: string }) {
   );
 }
 
+/** Links to the separate pages (methodology, data), filled so they stand out from the in-page anchors. */
+const pageLink = pillClass(
+  "md",
+  "border-transparent bg-[#fafaf9] text-[#0b0b0c] hover:border-transparent hover:bg-white",
+);
+
 /** `shows`: link to the shows map, which only exists once the PNCP collection has run. */
 export function Header({ shows = false }: { shows?: boolean }) {
   return (
     // On phones the actions wrap to a second row under the brand.
-    <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line px-[18px] py-2.5">
+    <header className="relative flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line px-[18px] py-2.5">
       <Brand />
       <HeaderActions className="order-last w-full sm:order-none sm:w-auto" />
 
-      <div className="mx-auto hidden text-center text-[12.5px] whitespace-nowrap text-muted 2xl:block">
+      {/* Centered on the screen, not between the side groups, whose widths differ. */}
+      <div className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-center text-[12.5px] whitespace-nowrap text-muted 2xl:block">
         <b className="font-semibold text-ink">PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
       </div>
 
-      {/* Section links and "Copiar link" share one row, so they are evenly spaced. */}
-      <div className="ml-auto flex items-center gap-1.5 2xl:ml-0">
+      <div className="ml-auto flex items-center gap-1.5">
         <nav aria-label="Seções" className="hidden gap-1.5 xl:flex">
           {shows && (
             <a className={pillClass()} href="#shows">
@@ -52,14 +57,13 @@ export function Header({ shows = false }: { shows?: boolean }) {
           <a className={pillClass()} href="#manifesto">
             Manifesto
           </a>
-          <a className={pillClass()} href={`${BASE_PATH}/metodologia`}>
+          <a className={pageLink} href={`${BASE_PATH}/metodologia`}>
             Metodologia
           </a>
-          <a className={pillClass()} href={`${BASE_PATH}/dados`}>
+          <a className={pageLink} href={`${BASE_PATH}/dados`}>
             Dados
           </a>
         </nav>
-        <ShareButton />
       </div>
     </header>
   );
