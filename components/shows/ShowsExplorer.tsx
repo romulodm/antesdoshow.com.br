@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { STATE_NAME, UF_BY_CODE } from "@/lib/constants";
 import { fmt, pct } from "@/lib/format";
 import { batchFills, type MapHover } from "@/lib/mapDraw";
-import { useShowsSummary } from "@/lib/shows";
+import { onShowsFocus, useShowsSummary } from "@/lib/shows";
 import { brl, brlShort, shadeFor, SHOWS_NO_RECORD } from "@/lib/showsFormat";
 import { replaceQuery } from "@/lib/url";
 import { CitySearch } from "../map/CitySearch";
@@ -186,6 +186,18 @@ export function ShowsExplorer() {
   const { geo, failed } = useMapGeometry();
 
   const [year, setYear] = useState<YearPick | null>(null);
+
+  // "Ver no mapa de gastos com shows" in the criteria map's side panel: open the same place, all years.
+  useEffect(
+    () =>
+      onShowsFocus(({ uf, cityId }) => {
+        setYear("todos");
+        if (cityId != null) selectCity(cityId, uf);
+        else selectState(uf);
+        document.getElementById("shows")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }),
+    [selectCity, selectState],
+  );
   const [measure, setMeasure] = useState<Measure>("hab");
   const [tip, setTip] = useState<Tip>(null);
 

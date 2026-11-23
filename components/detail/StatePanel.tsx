@@ -11,6 +11,7 @@ import { countByMet, MetDistribution } from "../MetDistribution";
 import { useScenario } from "../ScenarioContext";
 import { BackButton, Hint, IconButton } from "../ui";
 import { useView } from "../ViewContext";
+import { ShowsSpending } from "./ShowsSpending";
 import {
   CityLinks,
   formatIndicator,
@@ -119,6 +120,8 @@ export function StatePanel({ uf }: { uf: string }) {
             );
           })}
         </PanelSection>
+
+        <ShowsSpending uf={uf} />
 
         <PanelSection title="As 3 maiores cidades">
           <div className="grid gap-1.5">

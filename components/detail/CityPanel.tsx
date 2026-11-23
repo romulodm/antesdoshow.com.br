@@ -12,6 +12,7 @@ import { useScenario } from "../ScenarioContext";
 import { BackButton, IconButton, pillClass } from "../ui";
 import { useView } from "../ViewContext";
 import { ProjectionSummary } from "./ProjectionCharts";
+import { ShowsSpending } from "./ShowsSpending";
 import { formatIndicator, IndicatorRow, INDICATORS, MeterBar, PanelSection, PanelTitle, stateName } from "./shared";
 
 /** Side panel for an open city: verdict, each criterion against the state average. */
@@ -122,6 +123,8 @@ export function CityPanel({ id, uf }: { id: number; uf: string }) {
             <ProjectionSummary m={m} projections={projections} trends={trends} />
           </PanelSection>
         )}
+
+        <ShowsSpending uf={uf} cityId={id} />
 
         <button
           type="button"
