@@ -6,6 +6,7 @@ import { Kicker, pillClass } from "@/components/ui";
 import manifest from "@/data/dados_manifest.json";
 import { BASE_PATH } from "@/lib/constants";
 import { fmt } from "@/lib/format";
+import { readShowsManifest } from "@/lib/showsManifest";
 
 const description =
   "Todos os dados usados no site, em CSV e numa planilha: resultado por município, histórico, previsões, Censo e comparação entre países.";
@@ -60,6 +61,8 @@ function Bundle({ href, title, detail, primary }: { href: string; title: string;
 }
 
 export default function DataPage() {
+  const shows = readShowsManifest();
+  const files = shows ? [...manifest.arquivos, { ...shows.arquivo, semanal: shows.atualizado_em }] : manifest.arquivos;
   const generated = new Date(`${manifest.gerado_em}T12:00:00`).toLocaleDateString("pt-BR", {
     day: "numeric",
     month: "long",
@@ -116,7 +119,7 @@ export default function DataPage() {
           Um arquivo por vez
         </h2>
         <ul className="grid list-none gap-3 p-0">
-          {manifest.arquivos.map((f) => (
+          {files.map((f) => (
             <li key={f.arquivo} className="rounded-[14px] border border-line bg-panel p-4">
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0 flex-1 basis-[420px]">
@@ -125,6 +128,13 @@ export default function DataPage() {
                   <p className="mt-1.5 mb-0 text-[12px] text-muted tabular-nums">
                     <code className="text-soft">{f.arquivo}</code> · {fmt(f.linhas)} linhas · {fmt(f.colunas)} colunas ·{" "}
                     {size(f.bytes)}
+                    {"semanal" in f && (
+                      <>
+                        {" "}
+                        · atualizado toda semana (última vez em{" "}
+                        {new Date(`${f.semanal}T12:00:00`).toLocaleDateString("pt-BR")}), fora do .zip e da planilha
+                      </>
+                    )}
                   </p>
                 </div>
                 <a href={`${FILES}/${f.arquivo}`} download className={pillClass("md", "no-underline")}>

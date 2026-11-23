@@ -27,6 +27,7 @@ const SOURCES: { group: string; items: Source[] }[] = [
       },
       { label: "IBGE/SIDRA, tabela 9884 (favelas por município)", href: "https://sidra.ibge.gov.br/tabela/9884" },
       { label: "IBGE, API de malhas territoriais", href: "https://servicodados.ibge.gov.br/api/docs/malhas?versao=4" },
+      { label: "PNCP, contratos de shows das prefeituras", href: "https://pncp.gov.br/app/contratos" },
     ],
   },
   {

@@ -26,7 +26,8 @@ export function Brand({ className }: { className?: string }) {
   );
 }
 
-export function Header() {
+/** `shows`: link to the shows map, which only exists once the PNCP collection has run. */
+export function Header({ shows = false }: { shows?: boolean }) {
   return (
     // On phones the actions wrap to a second row under the brand.
     <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line px-[18px] py-2.5">
@@ -40,6 +41,11 @@ export function Header() {
       {/* Section links and "Copiar link" share one row, so they are evenly spaced. */}
       <div className="ml-auto flex items-center gap-1.5 2xl:ml-0">
         <nav aria-label="Seções" className="hidden gap-1.5 xl:flex">
+          {shows && (
+            <a className={pillClass()} href="#shows">
+              Shows
+            </a>
+          )}
           <a className={pillClass()} href="#mundo">
             Mundo
           </a>

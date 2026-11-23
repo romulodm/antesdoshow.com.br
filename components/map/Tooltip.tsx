@@ -17,7 +17,7 @@ const OFFSET = 16;
 const MARGIN = 8;
 
 /** Places a floating card next to the pointer, flipping it to stay inside the viewport. */
-function usePlacement(tip: TipState) {
+export function usePlacement(tip: { x: number; y: number } | null) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
@@ -35,7 +35,7 @@ function usePlacement(tip: TipState) {
   return { ref, style };
 }
 
-function TooltipCard({
+export function TooltipCard({
   tipRef,
   style,
   children,
@@ -56,7 +56,7 @@ function TooltipCard({
   );
 }
 
-function TooltipHeader({ uf, title, subtitle }: { uf: string; title: string; subtitle: string }) {
+export function TooltipHeader({ uf, title, subtitle }: { uf: string; title: string; subtitle: string }) {
   return (
     <div className="mb-2.5 flex items-center gap-2.5">
       <StateFlag uf={uf} size={30} />

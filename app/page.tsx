@@ -10,11 +10,13 @@ import { Manifesto } from "@/components/Manifesto";
 import { Methodology } from "@/components/Methodology";
 import { ScenarioProvider } from "@/components/ScenarioContext";
 import { Scoreboard } from "@/components/Scoreboard";
+import { ShowsSection } from "@/components/shows/ShowsSection";
 import { ViewProvider } from "@/components/ViewContext";
 import { WorldSection } from "@/components/world/WorldSection";
 import { munData, plMunicipalities, plStats, worldCountries } from "@/lib/data";
 import { rankOf } from "@/lib/world";
 import { fmt } from "@/lib/format";
+import { readShowsManifest } from "@/lib/showsManifest";
 
 const description = `Só ${fmt(plStats.pass)} de ${fmt(plStats.total)} cidades passariam nos critérios do PL 5870/2026 para pagar show com dinheiro público. O esgoto é o que mais derruba: ${fmt(plStats.failEsg)} não coletam 90%. Teste outras metas e veja o que já premia boa gestão no Brasil.`;
 
@@ -25,10 +27,11 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
+  const shows = readShowsManifest();
   return (
     <ViewProvider>
       <ScenarioProvider data={munData}>
-        <Header />
+        <Header shows={shows != null} />
         <Scoreboard />
         {/* Dashboard: criteria · map · list on wide screens; the map goes first when it stacks. */}
         <main
@@ -39,6 +42,7 @@ export default function Page() {
           <Explorer />
         </main>
         <Editorial stats={plStats} municipalities={plMunicipalities} />
+        {shows && <ShowsSection manifest={shows} />}
         <WorldSection countries={worldCountries} />
         <Manifesto
           stats={plStats}

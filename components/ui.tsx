@@ -26,14 +26,21 @@ export function Kicker({
   tone,
   children,
 }: {
-  tone: "yes" | "no" | "alert" | "world" | "manifest";
+  tone: "yes" | "no" | "alert" | "world" | "manifest" | "shows";
   children: ReactNode;
 }) {
   return (
     <div
       className={cn(
         "mb-2.5 text-xs font-semibold tracking-[0.08em] uppercase",
-        { yes: "text-yes", no: "text-no", alert: "text-alert", world: "text-world", manifest: "text-manifest" }[tone],
+        {
+          yes: "text-yes",
+          no: "text-no",
+          alert: "text-alert",
+          world: "text-world",
+          manifest: "text-manifest",
+          shows: "text-shows",
+        }[tone],
       )}
     >
       {children}

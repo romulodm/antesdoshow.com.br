@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { FAIL_COLOR, PASS_COLOR } from "@/lib/colors";
 import { fmt } from "@/lib/format";
 import { placeLabels } from "@/lib/mapDraw";
@@ -14,18 +14,21 @@ const CITY_LABELS = 8;
 
 /**
  * HTML labels positioned over the canvas: at the Brazil level, each state with how many of its
- * cities pass; inside a state, the names of its largest cities.
+ * cities pass (or `stateDetail`, when given); inside a state, the names of its largest cities.
  */
 export function MapLabels({
   geo,
   view,
   focusUf,
   hoveredUf,
+  stateDetail,
 }: {
   geo: GeoData;
   view: ViewT;
   focusUf: string | null;
   hoveredUf: string | null;
+  /** Second line under each state's abbreviation; defaults to its number of passing cities. */
+  stateDetail?: (uf: string) => ReactNode;
 }) {
   const { municipalities, stats } = useScenario();
   const toScreen = (x: number, y: number) => ({ x: x * view.k + view.tx, y: y * view.k + view.ty });
@@ -78,11 +81,17 @@ export function MapLabels({
           >
             <b className="text-xs leading-[12.6px] font-semibold tracking-[0.72px]">{st.uf}</b>
             <span className="flex items-center gap-[3px] text-[11px] leading-[11.5px] font-medium">
-              <i
-                className="size-[7px] rounded-sm shadow-[0_0_0_1px_rgb(15_14_13/0.4)]"
-                style={{ background: passing > 0 ? PASS_COLOR : FAIL_COLOR }}
-              />
-              {fmt(passing)}
+              {stateDetail ? (
+                stateDetail(st.uf)
+              ) : (
+                <>
+                  <i
+                    className="size-[7px] rounded-sm shadow-[0_0_0_1px_rgb(15_14_13/0.4)]"
+                    style={{ background: passing > 0 ? PASS_COLOR : FAIL_COLOR }}
+                  />
+                  {fmt(passing)}
+                </>
+              )}
             </span>
           </span>
         );

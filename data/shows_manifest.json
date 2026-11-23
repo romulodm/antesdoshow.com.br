@@ -1,0 +1,80 @@
+{
+  "atualizado_em": "2026-11-23",
+  "anos": {
+    "2024": {
+      "contratos": 23662,
+      "valor": 1881402806,
+      "municipios": 1899,
+      "suspeitos": 32
+    },
+    "2025": {
+      "contratos": 32635,
+      "valor": 3153918453,
+      "municipios": 2345,
+      "suspeitos": 28
+    },
+    "2026": {
+      "contratos": 29063,
+      "valor": 3366316175,
+      "municipios": 2454,
+      "suspeitos": 29
+    }
+  },
+  "avisos": [],
+  "arquivo": {
+    "arquivo": "shows_contratos.csv",
+    "titulo": "Shows contratados por prefeituras (PNCP)",
+    "descricao": "Cada contratação de artista sem licitação (Lei 14.133/2021, Art. 74, II) publicada por prefeituras no PNCP, com valor, fornecedor e link para o contrato. Atualizado toda semana. Contratos acima de R$ 3 milhões vêm marcados como suspeitos (erro de digitação provável) e ficam fora das somas do site.",
+    "linhas": 85449,
+    "colunas": 15,
+    "bytes": 40939500,
+    "dicionario": [
+      {
+        "coluna": "ano",
+        "descricao": "ano do contrato no PNCP"
+      },
+      {
+        "coluna": "uf, cod_ibge, municipio",
+        "descricao": "município contratante (código IBGE de 7 dígitos)"
+      },
+      {
+        "coluna": "orgao, orgao_cnpj",
+        "descricao": "órgão que contratou (prefeitura, fundação, câmara)"
+      },
+      {
+        "coluna": "valor",
+        "descricao": "valor global do contrato, em reais"
+      },
+      {
+        "coluna": "fornecedor, fornecedor_cnpj",
+        "descricao": "empresa ou pessoa contratada"
+      },
+      {
+        "coluna": "objeto",
+        "descricao": "descrição do contrato (costuma trazer o nome do artista e o evento)"
+      },
+      {
+        "coluna": "data_assinatura, data_publicacao",
+        "descricao": "datas de assinatura e de publicação no PNCP"
+      },
+      {
+        "coluna": "numero_controle_pncp, link",
+        "descricao": "identificador e endereço do contrato no PNCP"
+      },
+      {
+        "coluna": "suspeito",
+        "descricao": "1 se o valor passa de R$ 3 milhões (fora das somas)"
+      }
+    ],
+    "fontes": [
+      {
+        "nome": "PNCP, Portal Nacional de Contratações Públicas",
+        "url": "https://pncp.gov.br/app/contratos"
+      },
+      {
+        "nome": "Lei 14.133/2021, Art. 74, II",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm"
+      }
+    ]
+  }
+}
