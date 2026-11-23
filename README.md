@@ -1,5 +1,3 @@
-# responsabilidade-gerencial
-
 Gestão municipal em dados. Quantas cidades brasileiras cumprem o básico em saneamento, saúde e educação, e o que já existe no país para premiar quem melhora.
 
 O ponto de partida é o **PL 5870/2026** (Kim Kataguiri, Missão-SP), que só libera show pago pela prefeitura se a cidade cumprir, ao mesmo tempo:
