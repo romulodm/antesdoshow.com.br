@@ -24,10 +24,10 @@
   "arquivo": {
     "arquivo": "shows_contratos.csv",
     "titulo": "Shows contratados por prefeituras (PNCP)",
-    "descricao": "Cada contratação de artista sem licitação (Lei 14.133/2021, Art. 74, II) publicada por prefeituras no PNCP, com valor, fornecedor e link para o contrato. Atualizado toda semana. Contratos acima de R$ 3 milhões vêm marcados como suspeitos (erro de digitação provável) e ficam fora das somas do site.",
+    "descricao": "Cada contratação de artista sem licitação (Lei 14.133/2021, Art. 74, II) publicada por prefeituras no PNCP, com valor, fornecedor e link para o contrato. Atualizado toda semana. Contratos acima de R$ 3 milhões vêm marcados como suspeitos e ficam fora das somas do site: a maioria é erro de digitação evidente, mas alguns podem ser o custo de um festival inteiro.",
     "linhas": 85449,
     "colunas": 15,
-    "bytes": 40939500,
+    "bytes": 40927244,
     "dicionario": [
       {
         "coluna": "ano",
@@ -63,7 +63,7 @@
       },
       {
         "coluna": "suspeito",
-        "descricao": "1 se o valor passa de R$ 3 milhões (fora das somas)"
+        "descricao": "1 se o valor passa de R$ 3 milhões (possível erro de digitação; fora das somas)"
       }
     ],
     "fontes": [
