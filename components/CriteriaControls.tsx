@@ -31,17 +31,36 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) 
   );
 }
 
-/** Switch + name + how many cities this criterion knocks out. */
-function ControlHeader({ toggle, name, failing }: { toggle: ReactNode; name: ReactNode; failing: number }) {
+/** Switch + name + how many cities meet this criterion on its own. */
+function ControlHeader({
+  toggle,
+  name,
+  meeting,
+  on,
+}: {
+  toggle: ReactNode;
+  name: ReactNode;
+  meeting: number;
+  on: boolean;
+}) {
   return (
     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
       {toggle}
       <span className="font-medium">{name}</span>
-      <b className="font-semibold text-no tabular-nums" title="municípios barrados por este critério">
-        {fmt(failing)} barradas
-      </b>
+      <span
+        className="text-[12.5px] whitespace-nowrap text-muted"
+        title="municípios que cumprem esta meta, contada sozinha"
+      >
+        <b className={cn("text-[14px] font-semibold tabular-nums", on ? "text-yes" : "text-muted")}>{fmt(meeting)}</b>{" "}
+        cumprem
+      </span>
     </div>
   );
+}
+
+/** How many cities meet the criterion, as a share of all of them. */
+function MeetingBar({ meeting, total, on }: { meeting: number; total: number; on: boolean }) {
+  return <ShareBar share={(meeting / total) * 100} color={on ? "bg-yes" : "bg-[#555]"} />;
 }
 
 function SliderControl({ spec, failing }: { spec: SliderSpec; failing: number }) {
@@ -58,7 +77,8 @@ function SliderControl({ spec, failing }: { spec: SliderSpec; failing: number })
       <ControlHeader
         toggle={<Switch on={current.on} label={spec.name} onChange={(on) => update({ on })} />}
         name={<label htmlFor={id}>{spec.name}</label>}
-        failing={failing}
+        meeting={stats.total - failing}
+        on={current.on}
       />
       <div className="grid grid-cols-[1fr_46px] items-center gap-2.5">
         <input
@@ -77,15 +97,16 @@ function SliderControl({ spec, failing }: { spec: SliderSpec; failing: number })
           {formatThreshold(spec.key, current.min)}
         </output>
       </div>
-      <ShareBar share={(failing / stats.total) * 100} color={current.on ? "bg-no" : "bg-[#555]"} />
+      <MeetingBar meeting={stats.total - failing} total={stats.total} on={current.on} />
       <small className="text-[11.5px] text-muted">
-        {spec.note} · PL: {formatThreshold(spec.key, PL_CRITERIA[spec.key].min)}
+        {spec.note} · meta do PL: {formatThreshold(spec.key, PL_CRITERIA[spec.key].min)}
+        {changedFromBill && current.on && <span className="text-custom"> (alterada)</span>}
       </small>
     </div>
   );
 }
 
-/** Sliders and switches that edit the scenario. Used inside the "Mudar critérios" dialog. */
+/** Sliders and switches that edit the scenario. Used inside the "Testar outras metas" dialog. */
 export function CriteriaControls() {
   const { criteria, setCriteria, stats } = useScenario();
   const failing: Record<ThresholdKey, number> = {
@@ -112,10 +133,13 @@ export function CriteriaControls() {
             />
           }
           name="Favelas"
-          failing={stats.failFav}
+          meeting={stats.total - stats.failFav}
+          on={criteria.fav.on}
         />
+        <MeetingBar meeting={stats.total - stats.failFav} total={stats.total} on={criteria.fav.on} />
         <small className="text-[11.5px] text-muted">
-          máximo de 5% da população, fixo · {fmt(stats.withFavelas)} cidades têm favela mapeada pelo IBGE (Censo 2022)
+          menos de 5% da população em favela, fixo no PL · {fmt(stats.withFavelas)} cidades têm favela mapeada pelo IBGE
+          (Censo 2022)
         </small>
       </div>
     </div>

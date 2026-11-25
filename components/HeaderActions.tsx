@@ -23,7 +23,7 @@ export function ResetToPL({ className }: { className?: string }) {
         className,
       )}
     >
-      Voltar aos critérios do PL 5870/2026
+      Voltar às metas do PL
     </a>
   );
 }
@@ -44,24 +44,22 @@ function SlidersIcon() {
   );
 }
 
-/** "Mudar critérios" (opens the dialog) and, once the scenario changed, the link back to the bill's criteria. */
-export function HeaderActions({ className }: { className?: string }) {
+/** Opens the criteria dialog. Outlined in yellow, with a dot, once the scenario differs from the bill. */
+export function EditCriteriaButton({ className }: { className?: string }) {
   const { setEditorOpen, isPL } = useScenario();
   return (
-    <div className={cn("flex items-center gap-3.5", className)}>
-      <button
-        type="button"
-        onClick={() => setEditorOpen(true)}
-        className={cn(
-          "inline-flex items-center gap-2 rounded-full border bg-raised px-3.5 py-[7px] text-[13px] font-semibold whitespace-nowrap hover:bg-track",
-          isPL ? "border-line hover:border-[#4a4a52]" : "border-custom text-custom",
-        )}
-      >
-        <SlidersIcon />
-        Mudar critérios
-        {!isPL && <span className="size-[7px] rounded-full bg-custom" aria-label="cenário alterado" />}
-      </button>
-      {!isPL && <ResetToPL className="hidden md:inline" />}
-    </div>
+    <button
+      type="button"
+      onClick={() => setEditorOpen(true)}
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full border bg-raised px-3.5 py-[9px] text-[13px] font-semibold whitespace-nowrap hover:bg-track",
+        isPL ? "border-line hover:border-[#4a4a52]" : "border-custom text-custom",
+        className,
+      )}
+    >
+      <SlidersIcon />
+      Testar outras metas
+      {!isPL && <span className="size-[7px] rounded-full bg-custom" aria-label="cenário alterado" />}
+    </button>
   );
 }

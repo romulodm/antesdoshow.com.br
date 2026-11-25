@@ -1,6 +1,5 @@
 import { cn } from "@/lib/cn";
 import { BASE_PATH } from "@/lib/constants";
-import { HeaderActions } from "./HeaderActions";
 import { pillClass } from "./ui";
 
 /** Funnel icon used as the site logo. */
@@ -34,10 +33,8 @@ const pageLink = pillClass(
 /** `shows`: link to the shows map, which only exists once the PNCP collection has run. */
 export function Header({ shows = false }: { shows?: boolean }) {
   return (
-    // On phones the actions wrap to a second row under the brand.
     <header className="relative flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line px-[18px] py-2.5">
       <Brand />
-      <HeaderActions className="order-last w-full sm:order-none sm:w-auto" />
 
       {/* Centered on the screen, not between the side groups, whose widths differ. */}
       <a

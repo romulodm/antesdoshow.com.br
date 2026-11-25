@@ -132,7 +132,7 @@ export function Methodology({ stats }: { stats: Stats }) {
               Só passa quem cumpre os cinco critérios ao mesmo tempo. Dado que falta conta como meta não cumprida.
             </li>
             <li>
-              Os controles de &quot;Mudar critérios&quot; refazem a mesma conta no navegador, com as metas que você
+              Os controles de &quot;Testar outras metas&quot; refazem a mesma conta no navegador, com as metas que você
               escolher.
             </li>
           </ol>

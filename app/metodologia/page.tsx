@@ -243,7 +243,7 @@ export default function MethodologyPage() {
                 de fora.
               </li>
               <li>
-                Em &quot;Mudar critérios&quot;, o navegador refaz a mesma conta com as metas escolhidas. Nada é
+                Em &quot;Testar outras metas&quot;, o navegador refaz a mesma conta com as metas escolhidas. Nada é
                 recalculado em servidor.
               </li>
               <li>As médias de cada estado são ponderadas pela população de cada município.</li>

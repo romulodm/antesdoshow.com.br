@@ -103,7 +103,7 @@
  * CSS counters and the text halo of the map labels.
  */
 @layer components {
-  /* Range slider used in the "Mudar critérios" dialog. */
+  /* Range slider used in the "Testar outras metas" dialog. */
   .range {
     appearance: none;
     width: 100%;

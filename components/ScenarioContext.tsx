@@ -27,7 +27,7 @@ type Ctx = {
   municipalities: Municipality[];
   byId: Map<number, Municipality>;
   stats: Stats;
-  /** The "Mudar critérios" dialog. */
+  /** The "Testar outras metas" dialog. */
   editorOpen: boolean;
   setEditorOpen: (open: boolean) => void;
 };

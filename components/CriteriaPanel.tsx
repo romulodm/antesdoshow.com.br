@@ -2,33 +2,42 @@
 
 import { cn } from "@/lib/cn";
 import { shadeForMet } from "@/lib/colors";
-import { formatThreshold, SLIDERS, type ThresholdKey } from "@/lib/criteria";
-import { fmt } from "@/lib/format";
+import { enabledCount, formatThreshold, SLIDERS, type ThresholdKey } from "@/lib/criteria";
+import { fmt, pct } from "@/lib/format";
+import { EditCriteriaButton, ResetToPL } from "./HeaderActions";
 import { useScenario } from "./ScenarioContext";
-import { cardClass, CardTitle, Hint, Pill, ShareBar } from "./ui";
+import { cardClass, CardTitle, Hint, ShareBar } from "./ui";
 
-/** One criterion: name, how many cities it knocks out, a bar and the target. */
+/** One criterion, read on its own: how many cities meet it (green bar) and how many don't. */
 function CriterionRow({
   name,
+  target,
+  note,
   failing,
   total,
-  note,
   on,
 }: {
   name: string;
+  target: string;
+  note: string;
   failing: number;
   total: number;
-  note: string;
   on: boolean;
 }) {
+  const meeting = total - failing;
   return (
-    <div className={cn("grid gap-[5px]", !on && "opacity-50")}>
-      <div className="flex items-center justify-between gap-2">
+    <div className={cn("grid gap-[5px]", !on && "opacity-50")} title={note}>
+      <div className="flex items-baseline justify-between gap-2">
         <span className="font-medium">{name}</span>
-        <b className="font-semibold text-no tabular-nums">{fmt(failing)}</b>
+        <span className="text-[12.5px] whitespace-nowrap text-muted">
+          <b className={cn("text-[14px] font-semibold tabular-nums", on ? "text-yes" : "text-muted")}>{fmt(meeting)}</b>{" "}
+          cumprem
+        </span>
       </div>
-      <ShareBar share={(failing / total) * 100} color={on ? "bg-no" : "bg-[#555]"} />
-      <small className="text-[11.5px] text-muted">{on ? note : "critério desligado"}</small>
+      <ShareBar share={(meeting / total) * 100} color={on ? "bg-yes" : "bg-[#555]"} />
+      <small className="text-[11.5px] text-muted tabular-nums">
+        {on ? `meta ${target} · ${fmt(failing)} não cumprem (${pct((failing / total) * 100)})` : "meta desligada"}
+      </small>
     </div>
   );
 }
@@ -61,9 +70,9 @@ function Distribution({ counts }: { counts: number[] }) {
   );
 }
 
-/** Read-only summary of the scenario: what knocks cities out, and how many criteria each one meets. */
+/** Summary of the scenario: how many cities meet each criterion, and how many criteria each one meets. */
 export function CriteriaPanel() {
-  const { criteria, stats, isPL, setEditorOpen } = useScenario();
+  const { criteria, stats, isPL } = useScenario();
 
   const failing: Record<ThresholdKey, number> = {
     esg: stats.failEsg,
@@ -72,19 +81,15 @@ export function CriteriaPanel() {
     ideb: stats.failIdeb,
   };
   const maxCriteria = stats.distribution.length - 1;
+  const active = enabledCount(criteria);
 
   return (
     // After the state/city panel on phones and tablets, so what was picked on the map comes first.
     <aside className={cn(cardClass, "order-1 xl:order-none")} aria-labelledby="h-crit">
-      <div className="flex items-center justify-between gap-2">
-        <CardTitle id="h-crit">O que derruba</CardTitle>
-        <Pill size="sm" onClick={() => setEditorOpen(true)}>
-          Mudar
-        </Pill>
-      </div>
+      <CardTitle id="h-crit">Quantas cidades cumprem cada meta</CardTitle>
       <Hint>
-        Cidades barradas por critério{isPL ? ", pelas metas do PL 5870/2026" : ", no seu cenário"}. Uma cidade pode cair
-        em vários.
+        Cada meta {isPL ? "do PL 5870/2026" : "do seu cenário"} contada sozinha. Para poder pagar show, a cidade precisa
+        cumprir {active === 1 ? "a meta" : `as ${active}`} ao mesmo tempo.
       </Hint>
 
       <div className="grid gap-3">
@@ -92,34 +97,42 @@ export function CriteriaPanel() {
           <CriterionRow
             key={s.key}
             name={s.name}
+            target={`≥ ${formatThreshold(s.key, criteria[s.key].min)}`}
+            note={s.note}
             failing={failing[s.key]}
             total={stats.total}
-            note={`meta: ${formatThreshold(s.key, criteria[s.key].min)} · ${s.note}`}
             on={criteria[s.key].on}
           />
         ))}
         <CriterionRow
           name="Favelas"
+          target="< 5%"
+          note="máximo da população morando em favela"
           failing={stats.failFav}
           total={stats.total}
-          note="meta: menos de 5% da população"
           on={criteria.fav.on}
         />
       </div>
 
       <hr className="my-4 border-line" />
 
-      <CardTitle>Quantos critérios cada cidade cumpre</CardTitle>
+      <CardTitle>Quantas metas cada cidade cumpre</CardTitle>
       <Hint>
-        De 0 a {maxCriteria}. Só quem cumpre {maxCriteria === 1 ? "o critério" : `os ${maxCriteria}`} pode pagar show.
+        De 0 a {maxCriteria}. Só quem cumpre {maxCriteria === 1 ? "a meta" : `as ${maxCriteria}`} pode pagar show.
       </Hint>
       <Distribution counts={stats.distribution} />
 
       {criteria.esg.on && stats.onlySewage > 0 && (
         <p className="mt-3 rounded-lg bg-no/10 px-[11px] py-[9px] text-[12.5px] text-[#e6e6e3]">
-          <b className="text-no tabular-nums">{fmt(stats.onlySewage)}</b> cidades cumprem tudo, menos o esgoto.
+          <b className="tabular-nums">{fmt(stats.onlySewage)}</b> cidades cumprem todas as outras metas, menos a do
+          esgoto.
         </p>
       )}
+
+      <hr className="my-4 border-line" />
+
+      <EditCriteriaButton className="w-full justify-center" />
+      {!isPL && <ResetToPL className="mt-2.5 block text-center" />}
     </aside>
   );
 }
