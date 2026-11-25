@@ -185,7 +185,8 @@ export function ShowsExplorer() {
   const { focus, selectState, selectCity, back, clear } = useShowsFocus();
   const { geo, failed } = useMapGeometry();
 
-  const [year, setYear] = useState<YearPick | null>(null);
+  // Default: all years together.
+  const [picked, setYear] = useState<YearPick>("todos");
 
   // "Ver no mapa de gastos com shows" in the criteria map's side panel: open the same place, all years.
   useEffect(
@@ -202,11 +203,6 @@ export function ShowsExplorer() {
   const [showSuspicious, setShowSuspicious] = useState(false);
   const [tip, setTip] = useState<Tip>(null);
 
-  // Default year: the last complete one.
-  const defaultYear = summary
-    ? (summary.anos.filter((y) => y !== summary.ano_parcial).at(-1) ?? summary.anos.at(-1)!)
-    : null;
-  const picked: YearPick = year ?? defaultYear ?? "todos";
   const totals = useShowsTotals(summary, municipalities, picked, measure);
 
   const fills = useMemo(() => {
