@@ -6,6 +6,8 @@ import "./globals.css";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
+  // Official address: absolute URLs in link previews (Open Graph) and the canonical address point here.
+  metadataBase: new URL("https://www.antesdoshow.com.br"),
   title: SITE_NAME,
   applicationName: SITE_NAME,
 };

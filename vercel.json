@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "pl-5870.vercel.app" }],
+      "destination": "https://www.antesdoshow.com.br/:path*",
+      "permanent": true
+    }
+  ]
+}
