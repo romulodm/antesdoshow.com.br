@@ -21,6 +21,8 @@ const SEEN_KEY = "antesdoshow:tour";
 const MARGIN = 12;
 const GAP = 12;
 const PAD = 6;
+/** Width from which the side panels sit beside the map (Tailwind's xl here). */
+const WIDE = 1180;
 
 type Ctx = { start: () => void };
 const TourContext = createContext<Ctx | null>(null);
@@ -137,25 +139,32 @@ export function TourProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Como usar" in the header; renders nothing outside the home page. */
+/** "?" button in the header, with a "Como usar" tooltip; renders nothing outside the home page. */
 export function TourButton() {
   const ctx = useContext(TourContext);
   if (!ctx) return null;
   return (
-    <button
-      type="button"
-      onClick={ctx.start}
-      aria-label="Como usar o mapa"
-      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2 py-1.5 text-[13px] font-medium whitespace-nowrap text-soft hover:border-line-strong hover:text-ink sm:px-[13px]"
-    >
-      <span
-        aria-hidden="true"
-        className="grid size-[18px] place-items-center rounded-full border border-current text-[11px] leading-none font-semibold"
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        onClick={ctx.start}
+        aria-label="Como usar o mapa"
+        className="grid size-[34px] place-items-center rounded-full border border-line bg-panel text-soft hover:border-line-strong hover:text-ink"
       >
-        ?
+        <span
+          aria-hidden="true"
+          className="grid size-[18px] place-items-center rounded-full border-[1.5px] border-current text-[11px] leading-none font-semibold"
+        >
+          ?
+        </span>
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 rounded-md bg-[#fafaf9] px-2 py-1 text-[12px] font-medium whitespace-nowrap text-[#0b0b0c] opacity-0 shadow-lg transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+      >
+        Como usar
       </span>
-      <span className="hidden sm:inline">Como usar</span>
-    </button>
+    </span>
   );
 }
 
@@ -227,14 +236,17 @@ function TourOverlay({
     const attach = () => {
       if (cancelled) return;
       const el = step.target ? findTarget(step.target) : null;
+      // On wide screens the map sits beside the panel: highlight both, so the opened place shows on the map.
+      const extra = step.with && window.innerWidth >= WIDE ? findTarget(step.with) : null;
+      const els = extra ? [el, extra].filter((x): x is HTMLElement => x != null) : el ? [el] : [];
       if (!el) {
         // The panel of a place opened just now renders on the next frames.
         if (step.target && tries++ < 25) timer = window.setTimeout(attach, 80);
         else setBox(null);
         return;
       }
-      scrollToTarget(el, step.align);
-      stop = followBox(el, setBox);
+      scrollToTarget(el, els, step.align);
+      stop = followBox(els, setBox);
     };
     attach();
     return () => {
@@ -266,13 +278,18 @@ function TourOverlay({
     }
     const below = box.top + box.height + GAP;
     const above = box.top - GAP - height;
-    const right = box.left + box.width + GAP;
-    const left = box.left - GAP - width;
-    if (below + height <= vh - MARGIN) setPos({ top: below, left: clampX(box.left), width });
-    else if (above >= MARGIN) setPos({ top: above, left: clampX(box.left), width });
-    else if (right + width <= vw - MARGIN) setPos({ top: clampY(box.top), left: right, width });
-    else if (left >= MARGIN) setPos({ top: clampY(box.top), left, width });
-    else setPos({ top: vh - height - MARGIN, left: clampX((vw - width) / 2), width });
+    if (below + height <= vh - MARGIN) return setPos({ top: below, left: clampX(box.left), width });
+    if (above >= MARGIN) return setPos({ top: above, left: clampX(box.left), width });
+    // Beside the target, on the roomier side, narrowing the card a little if needed.
+    const roomRight = vw - (box.left + box.width) - GAP - MARGIN;
+    const roomLeft = box.left - GAP - MARGIN;
+    const room = Math.max(roomLeft, roomRight);
+    if (room >= 250) {
+      const w = Math.min(width, room);
+      const left = roomRight >= roomLeft ? box.left + box.width + GAP : box.left - GAP - w;
+      return setPos({ top: clampY(box.top), left, width: w });
+    }
+    setPos({ top: vh - height - MARGIN, left: clampX((vw - width) / 2), width });
   }, [box, index, step.align]);
 
   useEffect(() => {
@@ -378,9 +395,9 @@ function Spotlight({ box }: { box: Box }) {
       <div className={DIM} style={{ top: bottom, left: 0, right: 0, bottom: 0 }} />
       <div className={DIM} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
       <div className={DIM} style={{ top: box.top, left: right, right: 0, height: box.height }} />
-      {/* A white edge and a soft blue glow that pulses, so the eye finds the target at once. */}
+      {/* A blue edge with a soft glow that pulses, so the eye finds the target at once. */}
       <div
-        className="tour-ring pointer-events-none fixed z-[62] rounded-[12px] ring-2 ring-white transition-all duration-300 ease-out"
+        className="tour-ring pointer-events-none fixed z-[62] rounded-[12px] transition-all duration-300 ease-out"
         style={box}
       />
     </div>
@@ -388,14 +405,14 @@ function Spotlight({ box }: { box: Box }) {
 }
 
 /** Scrolls the page so the target sits under the sticky header; "end" shows the bottom of a tall target. */
-function scrollToTarget(el: HTMLElement, align: TourStep["align"]) {
+function scrollToTarget(el: HTMLElement, all: HTMLElement[], align: TourStep["align"]) {
   if (align === "end") {
     // A panel with its own scroll (wide screens) goes to its bottom first.
     const inner =
       el.scrollHeight > el.clientHeight + 4 ? el : el.querySelector<HTMLElement>(".overflow-auto, .overflow-y-auto");
     inner?.scrollTo({ top: inner.scrollHeight, behavior: "smooth" });
   }
-  const r = el.getBoundingClientRect();
+  const r = unionRect(all);
   const vh = window.innerHeight;
   const y =
     r.height > vh - 200
@@ -407,12 +424,12 @@ function scrollToTarget(el: HTMLElement, align: TourStep["align"]) {
 }
 
 /** Keeps the highlight on the element while the page scrolls or the element resizes. Returns the cleanup. */
-function followBox(el: HTMLElement, setBox: (b: Box) => void): () => void {
+function followBox(els: HTMLElement[], setBox: (b: Box) => void): () => void {
   let frame = 0;
   const measure = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      const b = el.getBoundingClientRect();
+      const b = unionRect(els);
       setBox({ top: b.top - PAD, left: b.left - PAD, width: b.width + PAD * 2, height: b.height + PAD * 2 });
     });
   };
@@ -420,11 +437,21 @@ function followBox(el: HTMLElement, setBox: (b: Box) => void): () => void {
   window.addEventListener("scroll", measure, { passive: true });
   window.addEventListener("resize", measure);
   const observer = new ResizeObserver(measure);
-  observer.observe(el);
+  for (const el of els) observer.observe(el);
   return () => {
     cancelAnimationFrame(frame);
     window.removeEventListener("scroll", measure);
     window.removeEventListener("resize", measure);
     observer.disconnect();
   };
+}
+
+/** The smallest rectangle around all the elements, in viewport coordinates. */
+function unionRect(els: HTMLElement[]): { top: number; left: number; bottom: number; width: number; height: number } {
+  const rects = els.map((e) => e.getBoundingClientRect());
+  const top = Math.min(...rects.map((r) => r.top));
+  const left = Math.min(...rects.map((r) => r.left));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
+  const right = Math.max(...rects.map((r) => r.right));
+  return { top, left, bottom, width: right - left, height: bottom - top };
 }

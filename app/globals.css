@@ -179,16 +179,16 @@
   /* Guided tour: the glow around the highlighted part of the screen. */
   .tour-ring {
     box-shadow:
-      0 0 0 4px rgb(83 157 255 / 0.5),
-      0 0 36px 6px rgb(83 157 255 / 0.35);
+      0 0 0 2px rgb(83 157 255),
+      0 0 24px 4px rgb(83 157 255 / 0.45);
     animation: tour-pulse 1.8s ease-in-out infinite;
   }
 
   @keyframes tour-pulse {
     50% {
       box-shadow:
-        0 0 0 7px rgb(83 157 255 / 0.28),
-        0 0 48px 10px rgb(83 157 255 / 0.22);
+        0 0 0 2px rgb(83 157 255),
+        0 0 40px 10px rgb(83 157 255 / 0.25);
     }
   }
 

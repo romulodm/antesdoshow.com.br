@@ -7,6 +7,8 @@ type Text = ReactNode | ((place: TourPlace) => ReactNode);
 export type TourStep = {
   /** CSS selector of the element to highlight; none for a centered card. The first visible match wins. */
   target?: string;
+  /** Also highlighted, where it sits beside the target (wide screens): the map, so the opened place shows. */
+  with?: string;
   /** Opens the example state or city on the map before highlighting. */
   action?: "estado" | "cidade";
   /** "end": show the bottom of a tall target (scrolling it, or the page) instead of its top. */
@@ -124,6 +126,7 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
     },
     {
       target: "aside#detalhes",
+      with: 'canvas[role="img"]',
       action: "estado",
       title: (p) => `Um estado: ${p.ufName}`,
       body: (p) => (
@@ -135,6 +138,7 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
     },
     {
       target: "aside#detalhes",
+      with: 'canvas[role="img"]',
       action: "cidade",
       title: (p) => `Uma cidade: ${p.cityName}`,
       body: (p) => (
@@ -227,6 +231,7 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
     },
     {
       target: "#shows-detalhes",
+      with: 'canvas[role="img"]',
       action: "estado",
       title: (p) => `Um estado: ${p.ufName}`,
       body: (p) => (
@@ -239,6 +244,7 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
     },
     {
       target: "#shows-detalhes",
+      with: 'canvas[role="img"]',
       action: "cidade",
       title: (p) => `Uma cidade: ${p.cityName}`,
       body: (p) => (
