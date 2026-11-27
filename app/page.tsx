@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SITE_NAME } from "@/lib/site";
 import { CriteriaModal } from "@/components/CriteriaModal";
 import { CriteriaPanel } from "@/components/CriteriaPanel";
+import { DataDisclaimer } from "@/components/DataDisclaimer";
 import { DiscussionTeaser } from "@/components/DiscussionTeaser";
 import { Explorer } from "@/components/Explorer";
 import { Footer } from "@/components/Footer";
@@ -9,7 +10,8 @@ import { Header } from "@/components/Header";
 import { ScenarioProvider } from "@/components/ScenarioContext";
 import { ShowsTeaser } from "@/components/shows/ShowsTeaser";
 import { ViewProvider } from "@/components/ViewContext";
-import { munData, plStats } from "@/lib/data";
+import { WorldSection } from "@/components/world/WorldSection";
+import { munData, plStats, worldCountries } from "@/lib/data";
 import { fmt } from "@/lib/format";
 import { readShowsManifest } from "@/lib/showsManifest";
 
@@ -42,6 +44,8 @@ export default function Page() {
           {shows && <ShowsTeaser manifest={shows} />}
           <DiscussionTeaser />
         </div>
+        <WorldSection countries={worldCountries} />
+        <DataDisclaimer page="criterios" />
         <Footer />
         <CriteriaModal />
       </ScenarioProvider>

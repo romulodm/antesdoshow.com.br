@@ -17,12 +17,12 @@ export function ShowsSection({ manifest }: { manifest: ShowsManifest }) {
   return (
     <section id="sobre-os-dados" aria-labelledby="h-shows" className="mx-3 mt-14 sm:mx-[18px]">
       <div className="mx-auto max-w-[1180px]">
-        <Kicker tone="shows">Sobre os dados</Kicker>
+        <Kicker tone="shows">Sobre os contratos</Kicker>
         <h2
           id="h-shows"
           className="mb-4 font-display text-[clamp(26px,3.2vw,40px)] leading-[1.1] font-semibold tracking-[-0.02em] text-balance"
         >
-          De onde vêm esses números
+          O que entra nesta conta
         </h2>
         <div className="grid max-w-[68ch] gap-3 text-[17px] leading-[1.6] text-body">
           <p>

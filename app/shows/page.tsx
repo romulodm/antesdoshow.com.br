@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DataDisclaimer } from "@/components/DataDisclaimer";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ScenarioProvider } from "@/components/ScenarioContext";
@@ -45,6 +46,7 @@ export default function ShowsPage() {
         <ShowsExplorer />
       </main>
       <ShowsSection manifest={shows} />
+      <DataDisclaimer page="shows" />
       <Footer />
     </ScenarioProvider>
   );
