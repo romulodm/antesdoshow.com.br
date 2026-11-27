@@ -3,14 +3,12 @@ import { SITE_NAME } from "@/lib/site";
 import { CriteriaModal } from "@/components/CriteriaModal";
 import { CriteriaPanel } from "@/components/CriteriaPanel";
 import { DataDisclaimer } from "@/components/DataDisclaimer";
-import { DiscussionTeaser } from "@/components/DiscussionTeaser";
 import { Explorer } from "@/components/Explorer";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ScenarioProvider } from "@/components/ScenarioContext";
 import { ShowsExplorer } from "@/components/shows/ShowsExplorer";
 import { ShowsSection } from "@/components/shows/ShowsSection";
-import { ShowsTeaser } from "@/components/shows/ShowsTeaser";
 import { SiteTabProvider, TabPanel } from "@/components/SiteTabs";
 import { TourProvider } from "@/components/tour/Tour";
 import { ViewProvider } from "@/components/ViewContext";
@@ -51,10 +49,6 @@ export default function Page() {
                 <CriteriaPanel />
                 <Explorer />
               </main>
-              <div className="mx-3 mt-3 grid grid-cols-1 gap-3 sm:mx-[18px] lg:grid-cols-2">
-                {shows && <ShowsTeaser manifest={shows} />}
-                <DiscussionTeaser />
-              </div>
               <WorldSection countries={worldCountries} />
               <DataDisclaimer page="criterios" />
             </TabPanel>

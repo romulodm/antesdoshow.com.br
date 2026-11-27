@@ -182,10 +182,31 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
   const [mode, setMode] = useState<WorldMode>("media");
   const [hover, setHover] = useState<HoverInfo>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // The country picked before the current one, shown on the right for a three-way comparison.
+  const [previous, setPrevious] = useState<string | null>(null);
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
   const brazil = byIso.get("BRA")!;
   const hoveredCountry = hover ? byIso.get(hover.iso3) : undefined;
   const selectedCountry = selected ? byIso.get(selected) : undefined;
+  const previousCountry = previous && previous !== selected && previous !== "BRA" ? byIso.get(previous) : undefined;
+
+  const select = (iso3: string | null) => {
+    if (selected && selected !== iso3 && selected !== "BRA") setPrevious(selected);
+    setSelected(iso3);
+  };
+  const closeAll = () => {
+    setSelected(null);
+    setPrevious(null);
+  };
+
+  // Picked country · Brazil · the one picked before it.
+  const cards: { country: CountryData; role: string; onClose?: () => void }[] = selectedCountry
+    ? [
+        { country: selectedCountry, role: "Selecionado", onClose: closeAll },
+        ...(selected !== "BRA" ? [{ country: brazil, role: "Brasil, para comparar" }] : []),
+        ...(previousCountry ? [{ country: previousCountry, role: "Anterior", onClose: () => setPrevious(null) }] : []),
+      ]
+    : [];
   const domain = useMemo(() => scoreDomain(countries, mode), [countries, mode]);
 
   return (
@@ -202,15 +223,40 @@ export function WorldComparison({ countries }: { countries: CountryData[] }) {
           hovered={hover?.iso3 ?? null}
           onHover={setHover}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={select}
         />
-        {/* The picked country stays open here: on phones this is the only way to read a country. */}
-        {selectedCountry && (
-          <div className="relative mt-3 rounded-xl border border-line-strong bg-raised p-3 sm:max-w-[360px]">
-            <IconButton aria-label="Fechar" className="absolute top-2 right-2" onClick={() => setSelected(null)}>
-              ✕
-            </IconButton>
-            <CountryInfo country={selectedCountry} countries={countries} mode={mode} />
+        {/* The picked country stays open here (on phones this is the only way to read a country), next to
+            Brazil and to the country picked before it. */}
+        {cards.length > 0 && (
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {cards.map(({ country, role, onClose }) => (
+              <div
+                key={role}
+                className={cn(
+                  "relative rounded-xl border bg-raised p-3",
+                  country.iso3 === "BRA" ? "border-world/50" : "border-line-strong",
+                )}
+              >
+                <small
+                  className={cn(
+                    "mb-2 block text-[10.5px] font-semibold tracking-[0.08em] uppercase",
+                    country.iso3 === "BRA" ? "text-world" : "text-muted",
+                  )}
+                >
+                  {role}
+                </small>
+                {onClose && (
+                  <IconButton
+                    aria-label={role === "Anterior" ? `Tirar ${country.nome} da comparação` : "Fechar"}
+                    className="absolute top-2 right-2"
+                    onClick={onClose}
+                  >
+                    ✕
+                  </IconButton>
+                )}
+                <CountryInfo country={country} countries={countries} mode={mode} />
+              </div>
+            ))}
           </div>
         )}
       </div>
