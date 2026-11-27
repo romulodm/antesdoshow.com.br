@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BASE_PATH } from "@/lib/constants";
-import { pillClass } from "./ui";
+import { Kicker, pillClass } from "./ui";
 
 type Source = { label: string; href: string };
 
@@ -58,62 +58,69 @@ export const PAGE_SOURCES: Record<"criterios" | "shows", { group: string; items:
   ],
 };
 
-const TEXT: Record<"criterios" | "shows", ReactNode> = {
-  criterios: (
-    <>
-      Nenhum número deste site foi inventado ou estimado à mão. Cada indicador vem de uma base pública oficial, baixada
-      da própria fonte e aplicada do mesmo jeito aos 5.571 municípios, com as regras do PL 5870/2026. Quando uma cidade
-      não tem o dado, o site mostra que falta, e ela não conta como se cumprisse a meta. As projeções, onde aparecem,
-      vêm marcadas e são calculadas só com a série histórica oficial.
-    </>
-  ),
-  shows: (
-    <>
-      Nenhum valor desta página foi inventado ou estimado. São os contratos que as próprias prefeituras publicaram no
-      Portal Nacional de Contratações Públicas, somados sem ajuste, e cada um tem link para o registro original. O total
-      é um piso: o que não foi publicado no portal não aparece. A população de cada cidade, usada no gasto por
-      habitante, é a do Censo 2022.
-    </>
-  ),
+const COPY: Record<"criterios" | "shows", { title: string; body: ReactNode }> = {
+  criterios: {
+    title: "Dado oficial, regra fixa, conta aberta.",
+    body: (
+      <>
+        Nenhum número deste site foi inventado ou estimado à mão. Cada indicador vem de uma base pública oficial,
+        baixada da própria fonte, e os 5.571 municípios passam pela mesma regra, a do PL 5870/2026. Quando uma cidade
+        não tem o dado, o site mostra que falta, e ela não conta como se cumprisse a meta. As projeções, onde aparecem,
+        vêm marcadas e usam só a série histórica oficial.
+      </>
+    ),
+  },
+  shows: {
+    title: "Contrato publicado, soma sem ajuste.",
+    body: (
+      <>
+        Nenhum valor desta página foi inventado ou estimado. São os contratos que as próprias prefeituras publicaram no
+        Portal Nacional de Contratações Públicas, somados sem ajuste, e cada um tem link para o registro original. O
+        total é um piso: o que não foi publicado no portal não aparece. O gasto por habitante usa a população do Censo
+        2022.
+      </>
+    ),
+  },
 };
 
-/** "Sobre os dados" box at the end of the criteria and shows pages: where every number comes from. */
+/** "Metodologia" section at the end of the criteria and shows pages: where every number comes from. */
 export function DataDisclaimer({ page }: { page: "criterios" | "shows" }) {
+  const { title, body } = COPY[page];
+  const id = `h-fontes-${page}`;
   return (
-    <section
-      aria-labelledby={`h-fontes-${page}`}
-      className="mx-3 mt-14 rounded-[14px] border border-line bg-panel px-5 py-6 sm:mx-[18px] sm:px-7"
-    >
-      <div className="mx-auto grid max-w-[1180px] gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div>
-          <h2 id={`h-fontes-${page}`} className="mb-2.5 text-[15px] font-semibold">
-            De onde vêm os números
-          </h2>
-          <p className="mb-5 max-w-[62ch] text-[14.5px] leading-[1.6] text-body">{TEXT[page]}</p>
-          <div className="flex flex-wrap gap-2">
-            <a className={pillClass("md", "no-underline")} href={`${BASE_PATH}/metodologia`}>
-              Como cada número foi calculado ›
-            </a>
-            <a className={pillClass("md", "no-underline")} href={`${BASE_PATH}/dados`}>
-              Baixar os dados ›
-            </a>
-          </div>
+    <section aria-labelledby={id} className="mx-auto mt-14 max-w-[1180px] px-[18px]">
+      <Kicker tone="alert">Metodologia</Kicker>
+      <h2
+        id={id}
+        className="mb-4 font-display text-[clamp(26px,3.2vw,40px)] leading-[1.1] font-semibold tracking-[-0.02em] text-balance"
+      >
+        {title}
+      </h2>
+      <p className="max-w-[68ch] text-[17px] leading-[1.6] text-body">{body}</p>
+      <a className={pillClass("md", "mt-5 inline-flex no-underline")} href={`${BASE_PATH}/metodologia`}>
+        Ler a metodologia completa: fontes, dados que faltam e outras regras ›
+      </a>
+
+      <div className="mt-10 border-t border-line pt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="m-0 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase">Fontes</h3>
+          <a className={pillClass("md", "no-underline")} href={`${BASE_PATH}/dados`}>
+            Baixar todos os dados usados ›
+          </a>
         </div>
-        <div className="grid content-start gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PAGE_SOURCES[page].map((g) => (
             <div key={g.group}>
-              <h3 className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-                Fontes: {g.group}
-              </h3>
-              <ul className="grid list-none gap-1.5 p-0 text-[13px] leading-[1.45]">
+              <h4 className="mb-2 text-[14px] font-medium text-ink">{g.group}</h4>
+              <ul className="grid list-none gap-1.5 p-0 text-[13.5px] leading-[1.45]">
                 {g.items.map((s) => (
                   <li key={s.href + s.label}>
                     <a
                       href={s.href}
                       {...EXTERNAL}
-                      className="text-soft underline decoration-muted underline-offset-[3px] hover:text-ink"
+                      className="text-muted underline decoration-muted underline-offset-[3px] hover:text-ink"
                     >
-                      {s.label} ↗
+                      {s.label}
                     </a>
                   </li>
                 ))}

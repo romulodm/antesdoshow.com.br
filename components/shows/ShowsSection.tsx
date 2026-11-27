@@ -15,8 +15,8 @@ export function ShowsSection({ manifest }: { manifest: ShowsManifest }) {
   const y = manifest.anos[String(year)];
 
   return (
-    <section id="sobre-os-dados" aria-labelledby="h-shows" className="mx-3 mt-14 sm:mx-[18px]">
-      <div className="mx-auto max-w-[1180px]">
+    <section id="sobre-os-dados" aria-labelledby="h-shows" className="mx-auto mt-14 max-w-[1180px] px-[18px]">
+      <div>
         <Kicker tone="shows">Sobre os contratos</Kicker>
         <h2
           id="h-shows"
