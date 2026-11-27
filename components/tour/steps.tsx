@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
 import type { SiteTab } from "../SiteTabs";
+import type { TourPlace } from "./bridge";
+
+type Text = ReactNode | ((place: TourPlace) => ReactNode);
 
 export type TourStep = {
   /** CSS selector of the element to highlight; none for a centered card. The first visible match wins. */
   target?: string;
-  title: string;
-  body: ReactNode;
+  /** Opens the example state or city on the map before highlighting. */
+  action?: "estado" | "cidade";
+  /** "end": show the bottom of a tall target (scrolling it, or the page) instead of its top. */
+  align?: "end";
+  title: string | ((place: TourPlace) => string);
+  body: Text;
 };
 
 const b = (s: string) => <b>{s}</b>;
@@ -102,7 +109,7 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
     {
       target: '[data-tour="busca"]',
       title: "Ache a sua cidade",
-      body: <>Digite o nome da cidade para abrir os números dela: cada indicador, a fonte e o ano do dado.</>,
+      body: <>Digite o nome da cidade para abrir os números dela, meta por meta.</>,
     },
     {
       target: 'aside[aria-labelledby="h-list"], aside#detalhes',
@@ -112,6 +119,42 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
           Sem nada aberto, ela mostra as cidades que cumprem tudo, da maior para a menor, as que ficaram a uma meta e as
           capitais. Com um estado ou uma cidade aberta, mostra os números de lá, inclusive quanto a prefeitura gastou
           com shows.
+        </>
+      ),
+    },
+    {
+      target: "aside#detalhes",
+      action: "estado",
+      title: (p) => `Um estado: ${p.ufName}`,
+      body: (p) => (
+        <>
+          Escolhemos {b(p.ufName)} ao acaso. Ao clicar num estado, o mapa aproxima e o painel mostra quantas cidades de
+          lá cumprem cada meta, as três maiores cidades e quanto as prefeituras do estado gastaram com shows.
+        </>
+      ),
+    },
+    {
+      target: "aside#detalhes",
+      action: "cidade",
+      title: (p) => `Uma cidade: ${p.cityName}`,
+      body: (p) => (
+        <>
+          Agora {b(p.cityName)}, também ao acaso. No topo, se ela pode ou não pagar show. Em {b("Critérios")}, o valor
+          de cada indicador: {b("verde")} quando atinge a meta, cinza quando não. A barra mostra onde a cidade está e o
+          risco marca a meta. Embaixo de cada um, a média do estado para comparar.
+        </>
+      ),
+    },
+    {
+      target: "aside#detalhes",
+      action: "cidade",
+      align: "end",
+      title: "Previsão e gastos",
+      body: (p) => (
+        <>
+          {b("Previsão no ritmo atual")} estima, com a série histórica oficial, quando {p.cityName} chegaria a cada meta
+          se continuasse melhorando no mesmo ritmo. É uma projeção, não uma promessa. Mais abaixo, quanto a prefeitura
+          gastou com shows desde 2024, com o link para ver cada contrato.
         </>
       ),
     },
@@ -181,6 +224,30 @@ export const TOUR_STEPS: Record<SiteTab, TourStep[]> = {
       target: '[data-tour="busca"]',
       title: "Ache a sua cidade",
       body: <>Digite o nome da cidade para ver quanto a prefeitura gastou e cada contrato publicado.</>,
+    },
+    {
+      target: "#shows-detalhes",
+      action: "estado",
+      title: (p) => `Um estado: ${p.ufName}`,
+      body: (p) => (
+        <>
+          Escolhemos {b(p.ufName)} ao acaso. O mapa aproxima e o painel mostra o total do estado, o gasto por habitante,
+          quantas prefeituras publicaram contrato e o ranking das cidades. Clique numa cidade da lista ou do mapa para
+          abrir os contratos dela.
+        </>
+      ),
+    },
+    {
+      target: "#shows-detalhes",
+      action: "cidade",
+      title: (p) => `Uma cidade: ${p.cityName}`,
+      body: (p) => (
+        <>
+          Em {b(p.cityName)}, o total no período, o gasto por habitante e, para comparar, o esgoto, a água e quantas
+          metas do PL a cidade cumpre. Logo abaixo, {b("cada contrato")}, do maior para o menor, com o valor, a data, o
+          objeto, a empresa contratada e o link para o registro original no PNCP.
+        </>
+      ),
     },
     PAGES_STEP,
   ],

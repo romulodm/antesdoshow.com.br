@@ -13,6 +13,7 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { useSiteTab } from "../SiteTabs";
+import { TourBridgeContext, type TourMapActions, type TourPlace } from "./bridge";
 import { TOUR_STEPS, type TourStep } from "./steps";
 
 /** localStorage key: set once the visitor took or dismissed the tour, so the invitation shows only once. */
@@ -62,12 +63,23 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [steps, setSteps] = useState<TourStep[] | null>(null);
   const [index, setIndex] = useState(0);
   const [invite, setInvite] = useState(false);
+  const [place, setPlace] = useState<TourPlace | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const map = useRef<TourMapActions | null>(null);
+  const before = useRef<{ uf: string | null; cityId: number | null } | null>(null);
+  const registerMap = useCallback((actions: TourMapActions | null) => {
+    map.current = actions;
+  }, []);
 
   const start = useCallback(() => {
     opener.current = document.activeElement as HTMLElement | null;
-    // Skip steps whose target isn't on screen in this layout (e.g. a panel that only exists when something is open).
-    setSteps(TOUR_STEPS[tab].filter((s) => !s.target || findTarget(s.target)));
+    const example = map.current?.pick() ?? null;
+    before.current = map.current?.getFocus() ?? null;
+    // Start from the whole country, so the first steps show the map as a newcomer sees it.
+    if (before.current?.uf) map.current?.selectState(null);
+    setPlace(example);
+    // Skip the example steps if there is no example, and steps whose target isn't on screen in this layout.
+    setSteps(TOUR_STEPS[tab].filter((s) => (s.action ? example != null : !s.target || findTarget(s.target) != null)));
     setIndex(0);
     setInvite(false);
     markSeen();
@@ -75,8 +87,21 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   const close = useCallback(() => {
     setSteps(null);
+    // Put the map back the way the visitor left it.
+    const f = before.current;
+    if (f?.cityId != null && f.uf) map.current?.selectCity(f.cityId, f.uf);
+    else map.current?.selectState(f?.uf ?? null);
     opener.current?.focus?.();
   }, []);
+
+  const runAction = useCallback(
+    (action: TourStep["action"]) => {
+      if (!place || !map.current) return;
+      if (action === "estado") map.current.selectState(place.uf);
+      else if (action === "cidade") map.current.selectCity(place.cityId, place.uf);
+    },
+    [place],
+  );
 
   useEffect(() => {
     if (wasSeen()) return;
@@ -88,8 +113,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   return (
     <TourContext.Provider value={value}>
-      {children}
-      {steps && steps.length > 0 && <TourOverlay steps={steps} index={index} onIndex={setIndex} onClose={close} />}
+      <TourBridgeContext.Provider value={registerMap}>{children}</TourBridgeContext.Provider>
+      {steps && steps.length > 0 && (
+        <TourOverlay
+          steps={steps}
+          index={index}
+          place={place}
+          runAction={runAction}
+          onIndex={setIndex}
+          onClose={close}
+        />
+      )}
       {invite && !steps && (
         <TourInvite
           onStart={start}
@@ -157,15 +191,21 @@ function TourInvite({ onStart, onDismiss }: { onStart: () => void; onDismiss: ()
 function TourOverlay({
   steps,
   index,
+  place,
+  runAction,
   onIndex,
   onClose,
 }: {
   steps: TourStep[];
   index: number;
+  place: TourPlace | null;
+  runAction: (action: TourStep["action"]) => void;
   onIndex: (i: number) => void;
   onClose: () => void;
 }) {
   const step = steps[index];
+  const title = typeof step.title === "function" ? (place ? step.title(place) : "") : step.title;
+  const body = typeof step.body === "function" ? (place ? step.body(place) : null) : step.body;
   const last = index === steps.length - 1;
   const [box, setBox] = useState<Box | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -175,39 +215,34 @@ function TourOverlay({
   const next = useCallback(() => (last ? onClose() : onIndex(index + 1)), [last, onClose, onIndex, index]);
   const prev = useCallback(() => index > 0 && onIndex(index - 1), [index, onIndex]);
 
-  // Bring the target into view (under the sticky header), then follow it while the page moves.
+  // Open the example place if the step asks, wait for the target to appear, bring it into view (under the
+  // sticky header) and follow it while the page moves.
   useEffect(() => {
-    const el = step.target ? findTarget(step.target) : null;
-    if (!el) {
-      setBox(null);
-      return;
-    }
-    const r = el.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const y =
-      r.height > vh - 200 ? r.top + window.scrollY - 90 : r.top + window.scrollY - Math.max(90, (vh - r.height) / 2);
-    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    if (step.action) runAction(step.action);
+    let cancelled = false;
+    let tries = 0;
+    let timer = 0;
+    let stop: (() => void) | null = null;
 
-    let frame = 0;
-    const measure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const b = el.getBoundingClientRect();
-        setBox({ top: b.top - PAD, left: b.left - PAD, width: b.width + PAD * 2, height: b.height + PAD * 2 });
-      });
+    const attach = () => {
+      if (cancelled) return;
+      const el = step.target ? findTarget(step.target) : null;
+      if (!el) {
+        // The panel of a place opened just now renders on the next frames.
+        if (step.target && tries++ < 25) timer = window.setTimeout(attach, 80);
+        else setBox(null);
+        return;
+      }
+      scrollToTarget(el, step.align);
+      stop = followBox(el, setBox);
     };
-    measure();
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    attach();
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
-      observer.disconnect();
+      cancelled = true;
+      window.clearTimeout(timer);
+      stop?.();
     };
-  }, [step]);
+  }, [step, runAction]);
 
   // Place the card next to the highlighted box: below, above, right or left, whichever fits; docked on phones.
   useLayoutEffect(() => {
@@ -223,8 +258,10 @@ function TourOverlay({
       return;
     }
     if (vw < 640) {
-      const targetBelowMiddle = box.top + box.height / 2 > vh / 2;
-      setPos({ top: targetBelowMiddle ? MARGIN : vh - height - MARGIN, left: MARGIN, width });
+      // Docked on phones: on the side the target leaves free. A target taller than the screen shows its top
+      // (card below) or, for "end" steps, its bottom (card above).
+      const dockTop = box.height > vh * 0.6 ? step.align === "end" : box.top + box.height / 2 > vh / 2;
+      setPos({ top: dockTop ? MARGIN : vh - height - MARGIN, left: MARGIN, width });
       return;
     }
     const below = box.top + box.height + GAP;
@@ -236,7 +273,7 @@ function TourOverlay({
     else if (right + width <= vw - MARGIN) setPos({ top: clampY(box.top), left: right, width });
     else if (left >= MARGIN) setPos({ top: clampY(box.top), left, width });
     else setPos({ top: vh - height - MARGIN, left: clampX((vw - width) / 2), width });
-  }, [box, index]);
+  }, [box, index, step.align]);
 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
@@ -294,13 +331,13 @@ function TourOverlay({
           Passo {index + 1} de {steps.length}
         </p>
         <h2 id="tour-title" className="mb-1.5 text-[16px] font-semibold text-[#0b0b0c]">
-          {step.title}
+          {title}
         </h2>
         <div
           id="tour-body"
           className="text-[13.5px] leading-[1.55] text-[#3f3f46] [&_b]:font-semibold [&_b]:text-[#0b0b0c]"
         >
-          {step.body}
+          {body}
         </div>
         <div className="mt-4 flex items-center gap-2">
           <button
@@ -331,4 +368,46 @@ function TourOverlay({
       </div>
     </>
   );
+}
+
+/** Scrolls the page so the target sits under the sticky header; "end" shows the bottom of a tall target. */
+function scrollToTarget(el: HTMLElement, align: TourStep["align"]) {
+  if (align === "end") {
+    // A panel with its own scroll (wide screens) goes to its bottom first.
+    const inner =
+      el.scrollHeight > el.clientHeight + 4 ? el : el.querySelector<HTMLElement>(".overflow-auto, .overflow-y-auto");
+    inner?.scrollTo({ top: inner.scrollHeight, behavior: "smooth" });
+  }
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight;
+  const y =
+    r.height > vh - 200
+      ? align === "end"
+        ? r.bottom + window.scrollY - vh + 24
+        : r.top + window.scrollY - 90
+      : r.top + window.scrollY - Math.max(90, (vh - r.height) / 2);
+  window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+}
+
+/** Keeps the highlight on the element while the page scrolls or the element resizes. Returns the cleanup. */
+function followBox(el: HTMLElement, setBox: (b: Box) => void): () => void {
+  let frame = 0;
+  const measure = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const b = el.getBoundingClientRect();
+      setBox({ top: b.top - PAD, left: b.left - PAD, width: b.width + PAD * 2, height: b.height + PAD * 2 });
+    });
+  };
+  measure();
+  window.addEventListener("scroll", measure, { passive: true });
+  window.addEventListener("resize", measure);
+  const observer = new ResizeObserver(measure);
+  observer.observe(el);
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", measure);
+    window.removeEventListener("resize", measure);
+    observer.disconnect();
+  };
 }

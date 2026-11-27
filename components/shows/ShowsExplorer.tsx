@@ -14,6 +14,7 @@ import { MapStage, useCanvasMap, useMapGeometry, type MapFocus } from "../map/us
 import { useScenario } from "../ScenarioContext";
 import { cardClass, ToggleGroup } from "../ui";
 import { ShowsPanel } from "./ShowsPanel";
+import { randomItem, useTourMap } from "../tour/bridge";
 import { TopContracts } from "./TopContracts";
 import { useShowsTotals, type Measure, type ShowsTotals, type YearPick } from "./useShowsTotals";
 
@@ -190,6 +191,23 @@ export function ShowsExplorer({ className }: { className?: string }) {
   const [tip, setTip] = useState<Tip>(null);
 
   const totals = useShowsTotals(summary, municipalities, picked, measure);
+
+  // The guided tour opens a random state with spending and a city of it with published contracts.
+  useTourMap({
+    getFocus: () => ({ uf: focus.uf, cityId: focus.cityId }),
+    selectState,
+    selectCity,
+    pick: () => {
+      if (!summary) return null;
+      const withContracts = (id: number) => (summary.cidades[String(id)] ?? []).some(([n]) => n > 0);
+      const states = Object.keys(STATE_NAME).filter((uf) =>
+        municipalities.some((m) => m.uf === uf && withContracts(m.id)),
+      );
+      const uf = randomItem(states);
+      const city = uf ? randomItem(municipalities.filter((m) => m.uf === uf && withContracts(m.id))) : undefined;
+      return uf && city ? { uf, ufName: STATE_NAME[uf], cityId: city.id, cityName: city.nome } : null;
+    },
+  });
 
   const fills = useMemo(() => {
     if (!geo || !totals) return [];
