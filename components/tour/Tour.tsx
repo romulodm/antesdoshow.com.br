@@ -295,15 +295,7 @@ function TourOverlay({
     <>
       {/* Blocks clicks on the page while the tour is open. */}
       <div className="fixed inset-0 z-[60]" aria-hidden="true" />
-      {box ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed z-[61] rounded-[16px] ring-2 ring-white/85 transition-all duration-300 ease-out"
-          style={{ ...box, boxShadow: "0 0 0 9999px rgba(4, 4, 6, 0.74)" }}
-        />
-      ) : (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[61] bg-[rgba(4,4,6,0.74)]" />
-      )}
+      {box ? <Spotlight box={box} /> : <div aria-hidden="true" className={cn(DIM, "inset-0")} />}
       <div
         ref={card}
         role="dialog"
@@ -311,7 +303,7 @@ function TourOverlay({
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
         className={cn(
-          "fixed z-[62] rounded-[14px] bg-[#fafaf9] p-4 text-[#1b1b1f] shadow-[0_16px_48px_rgba(0,0,0,0.45)] transition-[top,left] duration-300 ease-out",
+          "fixed z-[63] rounded-[14px] bg-[#fafaf9] p-4 text-[#1b1b1f] shadow-[0_16px_48px_rgba(0,0,0,0.45)] transition-[top,left] duration-300 ease-out",
           !pos && "invisible",
         )}
         style={pos ?? { top: 0, left: 0, width: 360 }}
@@ -367,6 +359,31 @@ function TourOverlay({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Everything but the target goes dark, blurred and desaturated: on a dark page, dimming alone barely
+ * separates the target from the rest. Four panels around the target, so the target itself stays untouched.
+ */
+const DIM =
+  "pointer-events-none fixed z-[61] bg-[rgba(3,3,5,0.82)] backdrop-blur-[3px] backdrop-saturate-[0.35] transition-all duration-300 ease-out";
+
+function Spotlight({ box }: { box: Box }) {
+  const bottom = box.top + box.height;
+  const right = box.left + box.width;
+  return (
+    <div aria-hidden="true">
+      <div className={DIM} style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }} />
+      <div className={DIM} style={{ top: bottom, left: 0, right: 0, bottom: 0 }} />
+      <div className={DIM} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
+      <div className={DIM} style={{ top: box.top, left: right, right: 0, height: box.height }} />
+      {/* A white edge and a soft blue glow that pulses, so the eye finds the target at once. */}
+      <div
+        className="tour-ring pointer-events-none fixed z-[62] rounded-[12px] ring-2 ring-white transition-all duration-300 ease-out"
+        style={box}
+      />
+    </div>
   );
 }
 
