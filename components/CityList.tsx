@@ -122,7 +122,7 @@ export function CityList() {
   else hint = capitalsHint(stats.capitals.filter((m) => m.pass).length, stats.capitals.length);
 
   return (
-    <aside className={cn(cardClass, "flex max-h-[806px] flex-col")} aria-labelledby="h-list">
+    <aside className={cn(cardClass, "flex max-h-[806px] flex-col xl:max-h-none")} aria-labelledby="h-list">
       <div className="flex items-center justify-between gap-2">
         <CardTitle id="h-list">{showStates ? "Por estado" : "As cidades que passam"}</CardTitle>
         <ViewToggle />

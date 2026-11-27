@@ -14,7 +14,7 @@ export function DetailPanel() {
     // Below the map on phones (no height cap, the page scrolls); beside it on wide screens.
     <aside
       id="detalhes"
-      className={cn(cardClass, "flex scroll-mt-3 flex-col xl:max-h-[806px]")}
+      className={cn(cardClass, "flex scroll-mt-3 flex-col xl:min-h-0")}
       aria-label="Detalhes"
       aria-live="polite"
     >

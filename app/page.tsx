@@ -42,10 +42,11 @@ export default function Page() {
             <h1 className="sr-only">PL 5870/2026: quem poderia pagar show e quanto as prefeituras gastam</h1>
 
             <TabPanel tab="criterios">
-              {/* Dashboard: criteria · map · list on wide screens; the map goes first when it stacks. */}
+              {/* Dashboard: criteria · map · list on wide screens, in one row as tall as the spending map's, with the
+                  side columns scrolling inside it; the map goes first when it stacks. */}
               <main
                 id="mapa"
-                className="mx-3 mt-3 grid grid-cols-1 gap-3 sm:mx-[18px] sm:grid-cols-2 xl:grid-cols-[270px_minmax(0,1fr)_300px]"
+                className="mx-3 mt-3 grid grid-cols-1 gap-3 sm:mx-[18px] sm:grid-cols-2 xl:grid-cols-[270px_minmax(0,1fr)_300px] xl:grid-rows-[clamp(620px,calc(100vh-90px),880px)]"
               >
                 <CriteriaPanel />
                 <Explorer />

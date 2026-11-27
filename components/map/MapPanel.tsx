@@ -56,7 +56,7 @@ export function MapPanel() {
       aria-label="Mapa"
       className={cn(
         cardClass,
-        "-order-1 col-span-full flex min-h-[480px] flex-col p-3 sm:min-h-[640px] xl:order-none xl:col-span-1",
+        "-order-1 col-span-full flex min-h-[480px] flex-col p-3 sm:min-h-[640px] xl:order-none xl:col-span-1 xl:min-h-0",
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -72,7 +72,7 @@ export function MapPanel() {
         focusName={focusName}
         onBrazil={clearFocus}
         label={`Mapa ${focusName ? `de ${focusName}` : "do Brasil"} com os municípios coloridos pelo critério selecionado`}
-        className="mt-2.5 min-h-[400px] flex-1 sm:min-h-[520px]"
+        className="mt-2.5 min-h-[400px] flex-1 sm:min-h-[520px] xl:min-h-0"
       >
         <Legend mode={mode} stats={stats} criteria={applied} />
       </MapStage>

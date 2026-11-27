@@ -85,7 +85,10 @@ export function CriteriaPanel() {
 
   return (
     // After the state/city panel on phones and tablets, so what was picked on the map comes first.
-    <aside className={cn(cardClass, "order-1 xl:order-none")} aria-labelledby="h-crit">
+    <aside
+      className={cn(cardClass, "thin-scrollbar order-1 xl:order-none xl:min-h-0 xl:overflow-y-auto")}
+      aria-labelledby="h-crit"
+    >
       <CardTitle id="h-crit">Quantas cidades cumprem cada meta</CardTitle>
       <Hint>
         Cada meta {isPL ? "do PL 5870/2026" : "do seu cenário"} contada sozinha. Para poder pagar show, a cidade precisa
