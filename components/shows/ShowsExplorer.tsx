@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 import { STATE_NAME, UF_BY_CODE } from "@/lib/constants";
 import { fmt, pct } from "@/lib/format";
-import { batchFills, type MapHover } from "@/lib/mapDraw";
+import { batchFills, type FillBatches, type MapHover } from "@/lib/mapDraw";
 import { useShowsSummary } from "@/lib/shows";
 import { brl, brlShort, shadeFor, SHOWS_NO_RECORD } from "@/lib/showsFormat";
 import { replaceQuery } from "@/lib/url";
@@ -177,6 +177,28 @@ export function yearLabelOf(year: YearPick, anos: number[], partial: number | nu
   return year === partial ? `${year} (até agora)` : String(year);
 }
 
+/**
+ * The canvas map on its own component: its view changes on every animation frame, and keeping that state
+ * here means only the map re-renders while it zooms, not the panel and the contract list beside it.
+ */
+function ShowsMap({
+  fills,
+  focus,
+  onHover,
+  onSelect,
+  onBack,
+  ...stage
+}: Omit<ComponentProps<typeof MapStage>, "map"> & {
+  fills: FillBatches;
+  focus: MapFocus;
+  onHover: (target: MapHover, x: number, y: number) => void;
+  onSelect: (target: MapHover) => void;
+  onBack: () => void;
+}) {
+  const map = useCanvasMap({ geo: stage.geo, fills, focus, onHover, onSelect, onBack });
+  return <MapStage map={map} {...stage} />;
+}
+
 export function ShowsExplorer({ className }: { className?: string }) {
   const summary = useShowsSummary();
   const { municipalities, byId } = useScenario();
@@ -209,9 +231,12 @@ export function ShowsExplorer({ className }: { className?: string }) {
     },
   });
 
+  // Colors depend on the level (states or cities), not on which state is open: the city scale is national.
+  // So moving from one state to another keeps the same fills and the map only animates.
+  const cityLevel = focus.uf != null;
   const fills = useMemo(() => {
     if (!geo || !totals) return [];
-    if (!focus.uf) {
+    if (!cityLevel) {
       return batchFills(geo, (id) => {
         const st = totals.states.get(UF_BY_CODE[Math.floor(id / 1e5)]);
         return st && st.n > 0 ? shadeFor(st.value, totals.stateScale.steps, totals.stateScale.ramp) : SHOWS_NO_RECORD;
@@ -221,7 +246,7 @@ export function ShowsExplorer({ className }: { className?: string }) {
       const c = totals.cities.get(id);
       return c ? shadeFor(c.value, totals.cityScale.steps, totals.cityScale.ramp) : SHOWS_NO_RECORD;
     });
-  }, [geo, totals, focus.uf]);
+  }, [geo, totals, cityLevel]);
 
   const onHover = useCallback((target: MapHover, x: number, y: number) => setTip(target ? { target, x, y } : null), []);
   const onSelect = (target: MapHover) => {
@@ -229,7 +254,6 @@ export function ShowsExplorer({ className }: { className?: string }) {
     else if (target?.kind === "state") selectState(target.uf);
     else if (focus.uf) clear();
   };
-  const map = useCanvasMap({ geo, fills, focus, onHover, onSelect, onBack: back });
 
   if (summary === null) {
     return (
@@ -254,9 +278,11 @@ export function ShowsExplorer({ className }: { className?: string }) {
 
   return (
     // Wide screens: top contracts | map | panel. Below 2xl the list moves under the map.
+    // The map's row has a fixed height, so the side columns scroll inside it instead of resizing the map
+    // (and making it re-frame) while their content loads.
     <div
       className={cn(
-        "grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[340px_minmax(0,1fr)_360px]",
+        "grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:grid-rows-[clamp(620px,calc(100vh-90px),880px)_auto] 2xl:grid-cols-[340px_minmax(0,1fr)_360px] 2xl:grid-rows-[clamp(620px,calc(100vh-90px),880px)]",
         className,
       )}
     >
@@ -276,8 +302,12 @@ export function ShowsExplorer({ className }: { className?: string }) {
           </div>
         </div>
 
-        <MapStage
-          map={map}
+        <ShowsMap
+          fills={fills}
+          focus={focus}
+          onHover={onHover}
+          onSelect={onSelect}
+          onBack={back}
           geo={geo}
           failed={failed}
           focusUf={focus.uf}
@@ -295,7 +325,7 @@ export function ShowsExplorer({ className }: { className?: string }) {
           {!summary && (
             <p className="absolute inset-x-0 top-3 m-0 text-center text-[13px] text-muted">Carregando contratos…</p>
           )}
-        </MapStage>
+        </ShowsMap>
 
         <CitySearch municipalities={municipalities} onPick={(m) => selectCity(m.id, m.uf)} />
       </section>
@@ -328,7 +358,7 @@ export function ShowsExplorer({ className }: { className?: string }) {
           onCity={selectCity}
           showSuspicious={showSuspicious}
           onShowSuspicious={setShowSuspicious}
-          className="max-h-[560px] xl:col-span-2 2xl:col-span-1 2xl:col-start-1 2xl:row-start-1 2xl:max-h-[calc(100vh-40px)]"
+          className="h-[560px] xl:col-span-2 2xl:col-span-1 2xl:col-start-1 2xl:row-start-1 2xl:h-auto"
         />
       )}
 

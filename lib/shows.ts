@@ -93,17 +93,35 @@ function loadContracts(uf: string): Promise<ShowContract[]> {
   return p;
 }
 
+/**
+ * Runs `load` once the map has finished zooming to a newly opened state. A state's file has up to a few MB
+ * of JSON, and parsing it in the middle of the zoom made the animation stutter. Files already loaded (or
+ * loading) are used right away. Returns the cancel function.
+ */
+const MAP_ANIMATION_MS = 600;
+function whenMapSettles(uf: string, load: () => void): () => void {
+  if (contractsByUf.has(uf)) {
+    load();
+    return () => {};
+  }
+  const t = window.setTimeout(load, MAP_ANIMATION_MS);
+  return () => window.clearTimeout(t);
+}
+
 /** Every contract of one state (all years), or null while loading. */
 export function useStateContracts(uf: string | null): ShowContract[] | null {
   const [state, setState] = useState<{ uf: string; rows: ShowContract[] } | null>(null);
   useEffect(() => {
     if (!uf) return;
     let alive = true;
-    loadContracts(uf)
-      .then((rows) => alive && setState({ uf, rows }))
-      .catch(() => alive && setState({ uf, rows: [] }));
+    const cancel = whenMapSettles(uf, () =>
+      loadContracts(uf)
+        .then((rows) => alive && setState({ uf, rows }))
+        .catch(() => alive && setState({ uf, rows: [] })),
+    );
     return () => {
       alive = false;
+      cancel();
     };
   }, [uf]);
   return uf && state?.uf === uf ? state.rows : null;
@@ -158,11 +176,14 @@ export function useCityContracts(uf: string, ibge: number): ShowContract[] | nul
   const key = `${uf}:${ibge}`;
   useEffect(() => {
     let alive = true;
-    loadContracts(uf)
-      .then((all) => alive && setState({ key, rows: all.filter((c) => c.ibge === ibge) }))
-      .catch(() => alive && setState({ key, rows: [] }));
+    const cancel = whenMapSettles(uf, () =>
+      loadContracts(uf)
+        .then((all) => alive && setState({ key, rows: all.filter((c) => c.ibge === ibge) }))
+        .catch(() => alive && setState({ key, rows: [] })),
+    );
     return () => {
       alive = false;
+      cancel();
     };
   }, [uf, ibge, key]);
   return state?.key === key ? state.rows : null;

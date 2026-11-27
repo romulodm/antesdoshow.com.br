@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { STATE_NAME, UF_BY_CODE, stateDe } from "@/lib/constants";
 import { fmt } from "@/lib/format";
@@ -85,9 +85,17 @@ export function TopContracts({
     return rows.sort((a, b) => b.valor - a.valor).slice(0, TOP);
   }, [focusUf, stateRows, national, year, showSuspicious]);
 
+  // While another state's contracts load, keep showing the last list (dimmed) instead of a short
+  // "Carregando…", so the card doesn't shrink and grow back.
+  const [last, setLast] = useState<ShowContract[] | null>(null);
   const place = focusUf ? STATE_NAME[focusUf] : "Brasil";
   const sum = list?.reduce((s, c) => s + (c.suspeito ? 0 : c.valor), 0) ?? 0;
   const suspiciousShown = list?.filter((c) => c.suspeito).length ?? 0;
+  useEffect(() => {
+    if (list) setLast(list);
+  }, [list]);
+  const loading = list == null;
+  const shown = list ?? last;
 
   return (
     <section
@@ -100,21 +108,28 @@ export function TopContracts({
         </h3>
         <small className="text-[12.5px] text-muted">
           {place} · {yearLabel}
+          {loading && " · carregando…"}
           {list && list.length > 0 && <> · somam {brlShort(sum)}</>}
           {suspiciousShown > 0 && <> sem os {fmt(suspiciousShown)} suspeitos</>}
         </small>
         <Switch on={showSuspicious} onChange={onShowSuspicious} label="Mostrar possíveis erros de digitação" />
       </header>
 
-      {list == null ? (
+      {shown == null ? (
         <p className="m-0 px-4 pb-4 text-[13px] text-muted">Carregando…</p>
-      ) : list.length === 0 ? (
+      ) : shown.length === 0 ? (
         <p className="m-0 px-4 pb-4 text-[13px] text-muted">
           Nenhum contrato {focusUf ? `${stateDe(focusUf)} ` : ""}em {yearLabel}.
         </p>
       ) : (
-        <ol className="m-0 grid min-h-0 flex-1 list-none grid-cols-[minmax(0,1fr)] gap-0.5 overflow-y-auto px-2 pb-3">
-          {list.map((c, i) => {
+        <ol
+          aria-busy={loading}
+          className={cn(
+            "m-0 grid min-h-0 flex-1 list-none grid-cols-[minmax(0,1fr)] content-start gap-0.5 overflow-y-auto px-2 pb-3 transition-opacity",
+            loading && "pointer-events-none opacity-40",
+          )}
+        >
+          {shown.map((c, i) => {
             const uf = ufOf(c.ibge);
             const city = byId.get(c.ibge);
             return (
