@@ -1,10 +1,10 @@
-import { BASE_PATH } from "@/lib/constants";
 import { fmt } from "@/lib/format";
 import { brlShort } from "@/lib/showsFormat";
 import type { ShowsManifest } from "@/lib/showsManifest";
+import { TabLink } from "../SiteTabs";
 import { Kicker } from "../ui";
 
-/** Card under the criteria map that sends people to the shows page, with the headline numbers. */
+/** Card under the criteria map that opens the "Gasto com shows" view, with the headline numbers. */
 export function ShowsTeaser({ manifest }: { manifest: ShowsManifest }) {
   const years = Object.keys(manifest.anos).map(Number).sort();
   const all = Object.values(manifest.anos);
@@ -25,12 +25,12 @@ export function ShowsTeaser({ manifest }: { manifest: ShowsManifest }) {
           <b className="font-semibold text-shows tabular-nums">{brlShort(value)}</b>.
         </p>
       </div>
-      <a
-        href={`${BASE_PATH}/shows`}
+      <TabLink
+        tab="gastos"
         className="rounded-full bg-shows px-4 py-[9px] text-[13px] font-semibold whitespace-nowrap text-page no-underline hover:brightness-110"
       >
         Ver quanto cada cidade gastou ›
-      </a>
+      </TabLink>
     </aside>
   );
 }

@@ -1,6 +1,8 @@
 import { cn } from "@/lib/cn";
 import { BASE_PATH } from "@/lib/constants";
 import { AutoHideHeader } from "./AutoHideHeader";
+import { PageTabs } from "./PageTabs";
+import { TourButton } from "./tour/Tour";
 import { pillClass } from "./ui";
 
 /** Funnel icon used as the site logo. */
@@ -25,61 +27,29 @@ export function Brand({ className }: { className?: string }) {
   );
 }
 
-/** Methodology and data pages, filled so they stand out from the page tabs. */
+/** The other pages, filled so they stand out from the map tabs. */
 const pageLink = pillClass(
   "md",
-  "border-transparent bg-[#fafaf9] text-[#0b0b0c] hover:border-transparent hover:bg-white",
+  "border-transparent bg-[#fafaf9] px-2.5 text-[12.5px] text-[#0b0b0c] hover:border-transparent hover:bg-white sm:px-[13px] sm:text-[13px]",
 );
 
-/** The site's main pages, shown as tabs. `short` is the label on phones. */
-const PAGES = [
-  { id: "pl", label: "Quem pode pagar show", short: "Critérios", href: `${BASE_PATH}/` },
-  { id: "shows", label: "Gasto com shows", short: "Gastos", href: `${BASE_PATH}/shows` },
-  { id: "discussao", label: "Discussão", short: "Discussão", href: `${BASE_PATH}/discussao` },
-] as const;
-
-/** Other pages, as filled pills on the right. */
 const SIDE_PAGES = [
+  { id: "discussao", label: "Discussão", href: `${BASE_PATH}/discussao` },
   { id: "metodologia", label: "Metodologia", href: `${BASE_PATH}/metodologia` },
   { id: "dados", label: "Dados", href: `${BASE_PATH}/dados` },
 ] as const;
 
-export type SitePage = (typeof PAGES)[number]["id"] | (typeof SIDE_PAGES)[number]["id"] | "projeto";
+export type SitePage = "mapa" | "projeto" | (typeof SIDE_PAGES)[number]["id"];
 
-function PageTabs({ page }: { page: SitePage }) {
-  return (
-    <nav
-      aria-label="Páginas"
-      className="order-last flex w-full rounded-full border border-line bg-panel p-0.5 sm:order-none sm:w-auto"
-    >
-      {PAGES.map((p) => (
-        <a
-          key={p.id}
-          href={p.href}
-          aria-current={p.id === page ? "page" : undefined}
-          className={cn(
-            "flex-1 rounded-full px-3.5 py-[6px] text-center text-[13px] font-medium whitespace-nowrap no-underline sm:flex-none",
-            p.id === page ? "bg-[#2a2a2e] text-ink" : "text-muted hover:text-ink",
-            p.id === "shows" && p.id === page && "text-shows",
-          )}
-        >
-          <span className="sm:hidden">{p.short}</span>
-          <span className="hidden sm:inline">{p.label}</span>
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-/** Site header on every page: page tabs, the bill's name in the middle, methodology and data on the right. */
+/** Site header on every page: map tabs, the bill's name in the middle, the other pages on the right. */
 export function Header({ page }: { page: SitePage }) {
   return (
-    // On phones the page tabs wrap to a second row under the brand.
+    // On phones and tablets the map tabs wrap to a second row under the brand.
     <AutoHideHeader className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line px-[18px] py-2.5">
       <a href={`${BASE_PATH}/`} aria-label="Início" className="text-ink no-underline">
         <Brand />
       </a>
-      <PageTabs page={page} />
+      <PageTabs />
 
       {/* Centered on the screen, not between the side groups, whose widths differ. */}
       <a
@@ -91,7 +61,8 @@ export function Header({ page }: { page: SitePage }) {
         <b className="font-semibold text-ink">PL 5870/2026</b> · Kim Kataguiri (Missão-SP)
       </a>
 
-      <nav aria-label="Mais" className="ml-auto hidden gap-1.5 xl:flex">
+      <nav aria-label="Mais" className="ml-auto flex items-center gap-1.5">
+        {page === "mapa" && <TourButton />}
         {SIDE_PAGES.map((p) => (
           <a
             key={p.id}

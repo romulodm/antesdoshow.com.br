@@ -97,7 +97,10 @@ export function DataDisclaimer({ page }: { page: "criterios" | "shows" }) {
         {title}
       </h2>
       <p className="max-w-[68ch] text-[17px] leading-[1.6] text-body">{body}</p>
-      <a className={pillClass("md", "mt-5 inline-flex no-underline")} href={`${BASE_PATH}/metodologia`}>
+      <a
+        className={pillClass("md", "mt-5 inline-flex whitespace-normal no-underline")}
+        href={`${BASE_PATH}/metodologia`}
+      >
         Ler a metodologia completa: fontes, dados que faltam e outras regras ›
       </a>
 

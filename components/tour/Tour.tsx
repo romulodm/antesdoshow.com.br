@@ -1,0 +1,334 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { cn } from "@/lib/cn";
+import { useSiteTab } from "../SiteTabs";
+import { TOUR_STEPS, type TourStep } from "./steps";
+
+/** localStorage key: set once the visitor took or dismissed the tour, so the invitation shows only once. */
+const SEEN_KEY = "antesdoshow:tour";
+const MARGIN = 12;
+const GAP = 12;
+const PAD = 6;
+
+type Ctx = { start: () => void };
+const TourContext = createContext<Ctx | null>(null);
+
+function markSeen() {
+  try {
+    window.localStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    /* storage may be unavailable (private mode, blocked): the invitation just shows again next time */
+  }
+}
+
+function wasSeen(): boolean {
+  try {
+    return window.localStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
+/** First element matching the selector that is actually laid out on screen. */
+function findTarget(selector: string): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return el;
+  }
+  return null;
+}
+
+type Box = { top: number; left: number; width: number; height: number };
+
+/**
+ * Guided tour of the home page: highlights one part of the screen at a time, dims the rest and explains
+ * how to read it. The steps follow the open view (criteria or spending). A small invitation appears on
+ * the first visit; the "Como usar" button in the header starts it any time.
+ */
+export function TourProvider({ children }: { children: ReactNode }) {
+  const site = useSiteTab();
+  const tab = site?.tab ?? "criterios";
+  const [steps, setSteps] = useState<TourStep[] | null>(null);
+  const [index, setIndex] = useState(0);
+  const [invite, setInvite] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const start = useCallback(() => {
+    opener.current = document.activeElement as HTMLElement | null;
+    // Skip steps whose target isn't on screen in this layout (e.g. a panel that only exists when something is open).
+    setSteps(TOUR_STEPS[tab].filter((s) => !s.target || findTarget(s.target)));
+    setIndex(0);
+    setInvite(false);
+    markSeen();
+  }, [tab]);
+
+  const close = useCallback(() => {
+    setSteps(null);
+    opener.current?.focus?.();
+  }, []);
+
+  useEffect(() => {
+    if (wasSeen()) return;
+    const t = window.setTimeout(() => setInvite(true), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const value = useMemo(() => ({ start }), [start]);
+
+  return (
+    <TourContext.Provider value={value}>
+      {children}
+      {steps && steps.length > 0 && <TourOverlay steps={steps} index={index} onIndex={setIndex} onClose={close} />}
+      {invite && !steps && (
+        <TourInvite
+          onStart={start}
+          onDismiss={() => {
+            markSeen();
+            setInvite(false);
+          }}
+        />
+      )}
+    </TourContext.Provider>
+  );
+}
+
+/** "Como usar" in the header; renders nothing outside the home page. */
+export function TourButton() {
+  const ctx = useContext(TourContext);
+  if (!ctx) return null;
+  return (
+    <button
+      type="button"
+      onClick={ctx.start}
+      aria-label="Como usar o mapa"
+      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2 py-1.5 text-[13px] font-medium whitespace-nowrap text-soft hover:border-line-strong hover:text-ink sm:px-[13px]"
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-[18px] place-items-center rounded-full border border-current text-[11px] leading-none font-semibold"
+      >
+        ?
+      </span>
+      <span className="hidden sm:inline">Como usar</span>
+    </button>
+  );
+}
+
+function TourInvite({ onStart, onDismiss }: { onStart: () => void; onDismiss: () => void }) {
+  return (
+    <div
+      role="dialog"
+      aria-labelledby="tour-invite-title"
+      className="fixed inset-x-3 bottom-3 z-50 rounded-[14px] border border-line bg-panel p-4 shadow-[0_12px_40px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[340px]"
+    >
+      <p id="tour-invite-title" className="m-0 text-[14px] font-semibold text-ink">
+        Primeira vez aqui?
+      </p>
+      <p className="mt-1 mb-3 text-[13px] leading-[1.5] text-muted">
+        Um tour de um minuto mostra como usar o mapa e como ler os números.
+      </p>
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" onClick={onDismiss} className="px-2 py-1.5 text-[13px] text-muted hover:text-ink">
+          Agora não
+        </button>
+        <button
+          type="button"
+          onClick={onStart}
+          className="rounded-full bg-ink px-4 py-[7px] text-[13px] font-semibold text-page hover:bg-white"
+        >
+          Fazer o tour
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function TourOverlay({
+  steps,
+  index,
+  onIndex,
+  onClose,
+}: {
+  steps: TourStep[];
+  index: number;
+  onIndex: (i: number) => void;
+  onClose: () => void;
+}) {
+  const step = steps[index];
+  const last = index === steps.length - 1;
+  const [box, setBox] = useState<Box | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const primary = useRef<HTMLButtonElement>(null);
+
+  const next = useCallback(() => (last ? onClose() : onIndex(index + 1)), [last, onClose, onIndex, index]);
+  const prev = useCallback(() => index > 0 && onIndex(index - 1), [index, onIndex]);
+
+  // Bring the target into view (under the sticky header), then follow it while the page moves.
+  useEffect(() => {
+    const el = step.target ? findTarget(step.target) : null;
+    if (!el) {
+      setBox(null);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const y =
+      r.height > vh - 200 ? r.top + window.scrollY - 90 : r.top + window.scrollY - Math.max(90, (vh - r.height) / 2);
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const b = el.getBoundingClientRect();
+        setBox({ top: b.top - PAD, left: b.left - PAD, width: b.width + PAD * 2, height: b.height + PAD * 2 });
+      });
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+      observer.disconnect();
+    };
+  }, [step]);
+
+  // Place the card next to the highlighted box: below, above, right or left, whichever fits; docked on phones.
+  useLayoutEffect(() => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(360, vw - MARGIN * 2);
+    const height = card.current?.offsetHeight ?? 220;
+    const clampX = (x: number) => Math.min(Math.max(x, MARGIN), vw - width - MARGIN);
+    const clampY = (y: number) => Math.min(Math.max(y, MARGIN), vh - height - MARGIN);
+
+    if (!box) {
+      setPos({ top: clampY((vh - height) / 2), left: clampX((vw - width) / 2), width });
+      return;
+    }
+    if (vw < 640) {
+      const targetBelowMiddle = box.top + box.height / 2 > vh / 2;
+      setPos({ top: targetBelowMiddle ? MARGIN : vh - height - MARGIN, left: MARGIN, width });
+      return;
+    }
+    const below = box.top + box.height + GAP;
+    const above = box.top - GAP - height;
+    const right = box.left + box.width + GAP;
+    const left = box.left - GAP - width;
+    if (below + height <= vh - MARGIN) setPos({ top: below, left: clampX(box.left), width });
+    else if (above >= MARGIN) setPos({ top: above, left: clampX(box.left), width });
+    else if (right + width <= vw - MARGIN) setPos({ top: clampY(box.top), left: right, width });
+    else if (left >= MARGIN) setPos({ top: clampY(box.top), left, width });
+    else setPos({ top: vh - height - MARGIN, left: clampX((vw - width) / 2), width });
+  }, [box, index]);
+
+  useEffect(() => {
+    primary.current?.focus({ preventScroll: true });
+  }, [index]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") next();
+      else if (e.key === "ArrowLeft") prev();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, prev, onClose]);
+
+  return (
+    <>
+      {/* Blocks clicks on the page while the tour is open. */}
+      <div className="fixed inset-0 z-[60]" aria-hidden="true" />
+      {box ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[61] rounded-[16px] ring-2 ring-white/85 transition-all duration-300 ease-out"
+          style={{ ...box, boxShadow: "0 0 0 9999px rgba(4, 4, 6, 0.74)" }}
+        />
+      ) : (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[61] bg-[rgba(4,4,6,0.74)]" />
+      )}
+      <div
+        ref={card}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-title"
+        aria-describedby="tour-body"
+        className={cn(
+          "fixed z-[62] rounded-[14px] bg-[#fafaf9] p-4 text-[#1b1b1f] shadow-[0_16px_48px_rgba(0,0,0,0.45)] transition-[top,left] duration-300 ease-out",
+          !pos && "invisible",
+        )}
+        style={pos ?? { top: 0, left: 0, width: 360 }}
+      >
+        <div className="mb-3 flex gap-1" aria-hidden="true">
+          {steps.map((_, i) => (
+            <i
+              key={i}
+              className={cn(
+                "block h-1.5 rounded-full transition-all",
+                i === index ? "w-5 bg-[#3b82f6]" : i < index ? "w-1.5 bg-[#93b9f5]" : "w-1.5 bg-[#d9dde3]",
+              )}
+            />
+          ))}
+        </div>
+        <p className="sr-only">
+          Passo {index + 1} de {steps.length}
+        </p>
+        <h2 id="tour-title" className="mb-1.5 text-[16px] font-semibold text-[#0b0b0c]">
+          {step.title}
+        </h2>
+        <div
+          id="tour-body"
+          className="text-[13.5px] leading-[1.55] text-[#3f3f46] [&_b]:font-semibold [&_b]:text-[#0b0b0c]"
+        >
+          {step.body}
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="mr-auto px-1 py-1.5 text-[13px] text-[#52525b] hover:text-black"
+          >
+            {last ? "Fechar" : "Pular tour"}
+          </button>
+          {index > 0 && (
+            <button
+              type="button"
+              onClick={prev}
+              className="rounded-full bg-[#eef0f3] px-4 py-[7px] text-[13px] font-medium text-[#1b1b1f] hover:bg-[#e3e6ea]"
+            >
+              Voltar
+            </button>
+          )}
+          <button
+            ref={primary}
+            type="button"
+            onClick={next}
+            className="rounded-full bg-[#0b0b0c] px-4 py-[7px] text-[13px] font-semibold text-white hover:bg-black"
+          >
+            {last ? "Concluir" : index === 0 ? "Começar" : "Próximo"}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,16 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import { BASE_PATH } from "@/lib/constants";
 import { fmt } from "@/lib/format";
 import { useShowsSummary } from "@/lib/shows";
 import { brl, brlShort } from "@/lib/showsFormat";
+import { replaceQuery } from "@/lib/url";
+import { tabHref, TabLink } from "../SiteTabs";
 import { useScenario } from "../ScenarioContext";
 import { PanelSection } from "./shared";
 
 /**
  * What the open state or city spent on shows over every collected year (PNCP), with a link that opens
- * the same place on the shows page (/shows). Renders nothing until that data exists.
+ * the same place in the "Gasto com shows" view. Renders nothing until that data exists.
  */
 export function ShowsSpending({ uf, cityId = null }: { uf: string; cityId?: number | null }) {
   const summary = useShowsSummary();
@@ -31,6 +32,7 @@ export function ShowsSpending({ uf, cityId = null }: { uf: string; cityId?: numb
   if (!summary || !data) return null;
 
   const period = `${summary.anos[0]}–${summary.anos.at(-1)}`;
+  const place = String(cityId ?? uf);
 
   return (
     <PanelSection title={`Gastos com shows · ${period}`}>
@@ -68,12 +70,14 @@ export function ShowsSpending({ uf, cityId = null }: { uf: string; cityId?: numb
           que não houve gasto: muitas prefeituras pequenas ainda não publicam no portal.
         </p>
       )}
-      <a
-        href={`${BASE_PATH}/shows?gasto=${cityId ?? uf}`}
+      <TabLink
+        tab="gastos"
+        href={`${tabHref("gastos")}&gasto=${place}`}
+        before={() => replaceQuery(["gasto"], new URLSearchParams({ gasto: place }))}
         className="w-fit text-[12.5px] text-soft underline underline-offset-[3px] hover:text-ink"
       >
         Ver no mapa de gastos com shows ›
-      </a>
+      </TabLink>
     </PanelSection>
   );
 }

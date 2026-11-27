@@ -48,6 +48,7 @@ export function CitySearch({
   return (
     <div
       ref={boxRef}
+      data-tour="busca"
       className="relative mt-2.5 flex items-center gap-2.5 rounded-full border border-line bg-[#101012] py-1.5 pr-2 pl-4 focus-within:border-[#4a4a52]"
     >
       <label htmlFor={inputId} className="text-[12.5px] whitespace-nowrap text-muted">

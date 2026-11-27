@@ -94,7 +94,7 @@ export function CapitalsTable({ rows, period }: { rows: CapitalRow[]; period: st
           mapa de critérios
         </a>{" "}
         e no{" "}
-        <a href={`${BASE_PATH}/shows`} className="text-soft underline underline-offset-[3px] hover:text-ink">
+        <a href={`${BASE_PATH}/?aba=gastos`} className="text-soft underline underline-offset-[3px] hover:text-ink">
           mapa de gastos com shows
         </a>
         .

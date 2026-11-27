@@ -17,6 +17,7 @@ export function PassCount({ className }: { className?: string }) {
 
   return (
     <p
+      data-tour="contagem"
       aria-live="polite"
       title={label}
       className={cn("m-0 px-3 text-[13px] whitespace-nowrap text-muted tabular-nums", className)}

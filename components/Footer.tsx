@@ -5,7 +5,7 @@ import { PLStatusColumn } from "./PLStatusColumn";
 // Absolute links, so they also work from /dados.
 const SECTIONS = [
   { label: "Quem pode pagar show", href: `${BASE_PATH}/` },
-  { label: "Gasto com shows", href: `${BASE_PATH}/shows` },
+  { label: "Gasto com shows", href: `${BASE_PATH}/?aba=gastos` },
   { label: "Discussão", href: `${BASE_PATH}/discussao` },
   { label: "O projeto de lei", href: `${BASE_PATH}/o-projeto` },
   { label: "Metodologia", href: `${BASE_PATH}/metodologia` },

@@ -97,7 +97,7 @@ export function ShowsVsTargets({ stats }: { stats: DiscussionStats }) {
         contrato. O PNCP mostra o mínimo, e falta mais nas cidades pequenas, que publicam menos no portal. Correlação
         não é causa: o tamanho, a região e o calendário de festas pesam no gasto, e o esgoto depende de décadas de
         investimento. Os contratos de cada cidade estão no{" "}
-        <a href={`${BASE_PATH}/shows`} className="text-soft underline underline-offset-[3px] hover:text-ink">
+        <a href={`${BASE_PATH}/?aba=gastos`} className="text-soft underline underline-offset-[3px] hover:text-ink">
           mapa de gastos com shows
         </a>
         .

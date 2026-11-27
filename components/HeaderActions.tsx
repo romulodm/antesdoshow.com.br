@@ -50,6 +50,7 @@ export function EditCriteriaButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
+      data-tour="testar"
       onClick={() => setEditorOpen(true)}
       className={cn(
         "inline-flex items-center gap-2 rounded-full border bg-raised px-3.5 py-[9px] text-[13px] font-semibold whitespace-nowrap hover:bg-track",
