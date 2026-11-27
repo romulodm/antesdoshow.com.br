@@ -49,7 +49,7 @@ export function Header({ page }: { page: SitePage }) {
       <a href={`${BASE_PATH}/`} aria-label="Início" className="text-ink no-underline">
         <Brand />
       </a>
-      <PageTabs />
+      <PageTabs>{page === "mapa" && <TourButton />}</PageTabs>
 
       {/* Centered on the screen, not between the side groups, whose widths differ. */}
       <a
@@ -62,7 +62,6 @@ export function Header({ page }: { page: SitePage }) {
       </a>
 
       <nav aria-label="Mais" className="ml-auto flex items-center gap-1.5">
-        {page === "mapa" && <TourButton />}
         {SIDE_PAGES.map((p) => (
           <a
             key={p.id}

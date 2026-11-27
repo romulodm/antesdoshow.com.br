@@ -149,18 +149,26 @@ export function TourButton() {
         type="button"
         onClick={ctx.start}
         aria-label="Como usar o mapa"
-        className="grid size-[34px] place-items-center rounded-full border border-line bg-panel text-soft hover:border-line-strong hover:text-ink"
+        className="grid size-[34px] shrink-0 place-items-center rounded-full border border-line-strong bg-[#101012] text-ink hover:border-[#5a5a62] hover:bg-panel"
       >
-        <span
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           aria-hidden="true"
-          className="grid size-[18px] place-items-center rounded-full border-[1.5px] border-current text-[11px] leading-none font-semibold"
         >
-          ?
-        </span>
+          <path d="M8.6 8.8a3.5 3.5 0 0 1 6.8 1.2c0 2.3-3.4 3.1-3.4 4.6" />
+          <path d="M12 18.6h.01" />
+        </svg>
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 rounded-md bg-[#fafaf9] px-2 py-1 text-[12px] font-medium whitespace-nowrap text-[#0b0b0c] opacity-0 shadow-lg transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+        className="pointer-events-none absolute top-[calc(100%+8px)] right-0 rounded-md bg-[#fafaf9] px-2 py-1 text-[12px] font-medium whitespace-nowrap text-[#0b0b0c] opacity-0 shadow-lg transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 lg:right-auto lg:left-1/2 lg:-translate-x-1/2"
       >
         Como usar
       </span>
