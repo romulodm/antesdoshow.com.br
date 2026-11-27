@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { STATE_NAME, UF_BY_CODE } from "@/lib/constants";
 import { fmt, pct } from "@/lib/format";
 import { batchFills, type MapHover } from "@/lib/mapDraw";
-import { onShowsFocus, useShowsSummary } from "@/lib/shows";
+import { useShowsSummary } from "@/lib/shows";
 import { brl, brlShort, shadeFor, SHOWS_NO_RECORD } from "@/lib/showsFormat";
 import { replaceQuery } from "@/lib/url";
 import { CitySearch } from "../map/CitySearch";
@@ -40,10 +40,7 @@ function useShowsFocus() {
       : STATE_NAME[raw]
         ? { uf: raw, cityId: null, nonce: Date.now() }
         : null;
-    if (shared) {
-      setFocus(shared);
-      requestAnimationFrame(() => document.getElementById("shows")?.scrollIntoView({ block: "start" }));
-    }
+    if (shared) setFocus(shared);
     hydrated.current = true;
   }, []);
 
@@ -179,7 +176,7 @@ export function yearLabelOf(year: YearPick, anos: number[], partial: number | nu
   return year === partial ? `${year} (até agora)` : String(year);
 }
 
-export function ShowsExplorer() {
+export function ShowsExplorer({ className }: { className?: string }) {
   const summary = useShowsSummary();
   const { municipalities, byId } = useScenario();
   const { focus, selectState, selectCity, back, clear } = useShowsFocus();
@@ -188,17 +185,6 @@ export function ShowsExplorer() {
   // Default: all years together.
   const [picked, setYear] = useState<YearPick>("todos");
 
-  // "Ver no mapa de gastos com shows" in the criteria map's side panel: open the same place, all years.
-  useEffect(
-    () =>
-      onShowsFocus(({ uf, cityId }) => {
-        setYear("todos");
-        if (cityId != null) selectCity(cityId, uf);
-        else selectState(uf);
-        document.getElementById("shows")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }),
-    [selectCity, selectState],
-  );
   const [measure, setMeasure] = useState<Measure>("hab");
   const [showSuspicious, setShowSuspicious] = useState(false);
   const [tip, setTip] = useState<Tip>(null);
@@ -229,7 +215,7 @@ export function ShowsExplorer() {
 
   if (summary === null) {
     return (
-      <div className={cn(cardClass, "mt-6 text-[14px] text-muted")}>
+      <div className={cn(cardClass, "text-[14px] text-muted", className)}>
         Os contratos ainda estão sendo coletados no PNCP. O mapa aparece aqui na próxima atualização.
       </div>
     );
@@ -250,7 +236,12 @@ export function ShowsExplorer() {
 
   return (
     // Wide screens: top contracts | map | panel. Below 2xl the list moves under the map.
-    <div className="mt-6 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[340px_minmax(0,1fr)_360px]">
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[340px_minmax(0,1fr)_360px]",
+        className,
+      )}
+    >
       <section
         aria-label="Mapa dos gastos com shows"
         className={cn(cardClass, "flex min-h-[480px] flex-col p-3 sm:min-h-[620px] 2xl:col-start-2 2xl:row-start-1")}

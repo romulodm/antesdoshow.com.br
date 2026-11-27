@@ -3,10 +3,11 @@
 /* ---------- color scale ---------- */
 
 /**
- * One amber hue, darkest = least spent, brightest = most (OKLab hue 72°, L 0.36 → 0.90). Amber keeps it
- * apart from the green "pode pagar show" and the blue of the world map.
+ * One muted gold hue, darkest = least spent, brightest = most (OKLCH hue 85°, L 0.36 → 0.90, chroma at
+ * most 0.105). Kept less saturated than the yellow that marks an edited scenario (--color-custom), and
+ * apart from the green of the criteria map and the blue of the world map.
  */
-export const SHOWS_RAMP = ["#4d391e", "#795625", "#a8742a", "#d39337", "#f8b14e", "#ffd078"] as const;
+export const SHOWS_RAMP = ["#483b20", "#6c582d", "#91763b", "#b8964e", "#ddb96b", "#fbda94"] as const;
 
 /** Municipalities with no contract in PNCP: not "R$ 0", just no record. */
 export const SHOWS_NO_RECORD = "#26262a";

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
-import { Brand } from "@/components/Header";
+import { Header } from "@/components/Header";
 import { SOURCES } from "@/components/Methodology";
 import { TocNav } from "@/components/metodologia/TocNav";
-import { Kicker, pillClass } from "@/components/ui";
+import { Kicker } from "@/components/ui";
 import outlook from "@/data/tendencias_resumo.json";
 import { BASE_PATH } from "@/lib/constants";
 import { fmt } from "@/lib/format";
@@ -122,14 +122,7 @@ export default function MethodologyPage() {
 
   return (
     <>
-      <header className="flex items-center gap-3.5 border-b border-line px-[18px] py-2.5">
-        <a href={`${BASE_PATH}/`} aria-label="Início" className="text-ink no-underline">
-          <Brand />
-        </a>
-        <a href={`${BASE_PATH}/`} className={pillClass("md", "ml-auto no-underline")}>
-          ‹ Voltar ao mapa
-        </a>
-      </header>
+      <Header page="metodologia" />
 
       <main className="mx-auto grid max-w-[1180px] gap-10 px-[18px] pt-10 pb-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <TocNav sections={SECTIONS} />

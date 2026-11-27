@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
-import { Brand } from "@/components/Header";
+import { Header } from "@/components/Header";
 import { PLStatusCard } from "@/components/projeto/PLStatusCard";
 import { Kicker, pillClass } from "@/components/ui";
 import { BASE_PATH } from "@/lib/constants";
@@ -67,14 +67,7 @@ function Requirement({
 export default function ProjectPage() {
   return (
     <>
-      <header className="flex items-center gap-3.5 border-b border-line px-[18px] py-2.5">
-        <a href={`${BASE_PATH}/`} aria-label="Início" className="text-ink no-underline">
-          <Brand />
-        </a>
-        <a href={`${BASE_PATH}/`} className={pillClass("md", "ml-auto no-underline")}>
-          ‹ Voltar ao mapa
-        </a>
-      </header>
+      <Header page="projeto" />
 
       <main className="mx-auto max-w-[76ch] px-[18px] pt-10 pb-6">
         <Kicker tone="world">O projeto de lei</Kicker>

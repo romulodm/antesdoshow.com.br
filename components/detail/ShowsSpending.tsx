@@ -1,15 +1,16 @@
 "use client";
 
-import { useMemo, type MouseEvent } from "react";
+import { useMemo } from "react";
+import { BASE_PATH } from "@/lib/constants";
 import { fmt } from "@/lib/format";
-import { focusShowsMap, useShowsSummary } from "@/lib/shows";
+import { useShowsSummary } from "@/lib/shows";
 import { brl, brlShort } from "@/lib/showsFormat";
 import { useScenario } from "../ScenarioContext";
 import { PanelSection } from "./shared";
 
 /**
  * What the open state or city spent on shows over every collected year (PNCP), with a link that opens
- * the same place on the shows map further down the page. Renders nothing until that data exists.
+ * the same place on the shows page (/shows). Renders nothing until that data exists.
  */
 export function ShowsSpending({ uf, cityId = null }: { uf: string; cityId?: number | null }) {
   const summary = useShowsSummary();
@@ -30,10 +31,6 @@ export function ShowsSpending({ uf, cityId = null }: { uf: string; cityId?: numb
   if (!summary || !data) return null;
 
   const period = `${summary.anos[0]}–${summary.anos.at(-1)}`;
-  const open = (e: MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    focusShowsMap({ uf, cityId });
-  };
 
   return (
     <PanelSection title={`Gastos com shows · ${period}`}>
@@ -72,11 +69,10 @@ export function ShowsSpending({ uf, cityId = null }: { uf: string; cityId?: numb
         </p>
       )}
       <a
-        href="#shows"
-        onClick={open}
+        href={`${BASE_PATH}/shows?gasto=${cityId ?? uf}`}
         className="w-fit text-[12.5px] text-soft underline underline-offset-[3px] hover:text-ink"
       >
-        Ver no mapa de gastos com shows ↓
+        Ver no mapa de gastos com shows ›
       </a>
     </PanelSection>
   );

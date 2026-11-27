@@ -167,19 +167,3 @@ export function useCityContracts(uf: string, ibge: number): ShowContract[] | nul
   }, [uf, ibge, key]);
   return state?.key === key ? state.rows : null;
 }
-
-/* ---------- opening the shows map from elsewhere on the page ---------- */
-
-const FOCUS_EVENT = "shows:focus";
-export type ShowsFocusRequest = { uf: string; cityId: number | null };
-
-/** Opens a state or city on the shows map (all years) and scrolls to it. */
-export function focusShowsMap(request: ShowsFocusRequest) {
-  window.dispatchEvent(new CustomEvent<ShowsFocusRequest>(FOCUS_EVENT, { detail: request }));
-}
-
-export function onShowsFocus(handler: (request: ShowsFocusRequest) => void): () => void {
-  const listener = (e: Event) => handler((e as CustomEvent<ShowsFocusRequest>).detail);
-  window.addEventListener(FOCUS_EVENT, listener);
-  return () => window.removeEventListener(FOCUS_EVENT, listener);
-}

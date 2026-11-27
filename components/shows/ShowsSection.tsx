@@ -2,11 +2,10 @@ import { fmt } from "@/lib/format";
 import { brlShort } from "@/lib/showsFormat";
 import type { ShowsManifest } from "@/lib/showsManifest";
 import { Kicker } from "../ui";
-import { ShowsExplorer } from "./ShowsExplorer";
 
 /**
- * "Gastos com shows": what each city hall published in PNCP as artist hiring without tender, on a map of
- * states that opens city by city. The intro is written at build time from the collection's manifest.
+ * Text under the shows map (/shows): what the data is and how far it goes. Written at build time from
+ * the collection's manifest.
  */
 export function ShowsSection({ manifest }: { manifest: ShowsManifest }) {
   const years = Object.keys(manifest.anos).map(Number).sort();
@@ -16,14 +15,14 @@ export function ShowsSection({ manifest }: { manifest: ShowsManifest }) {
   const y = manifest.anos[String(year)];
 
   return (
-    <section id="shows" aria-labelledby="h-shows" className="mx-3 mt-14 sm:mx-[18px]">
+    <section id="sobre-os-dados" aria-labelledby="h-shows" className="mx-3 mt-14 sm:mx-[18px]">
       <div className="mx-auto max-w-[1180px]">
-        <Kicker tone="shows">Gastos com shows</Kicker>
+        <Kicker tone="shows">Sobre os dados</Kicker>
         <h2
           id="h-shows"
           className="mb-4 font-display text-[clamp(26px,3.2vw,40px)] leading-[1.1] font-semibold tracking-[-0.02em] text-balance"
         >
-          Quanto cada prefeitura pagou em shows
+          De onde vêm esses números
         </h2>
         <div className="grid max-w-[68ch] gap-3 text-[17px] leading-[1.6] text-body">
           <p>
@@ -41,8 +40,6 @@ export function ShowsSection({ manifest }: { manifest: ShowsManifest }) {
           </p>
         </div>
       </div>
-
-      <ShowsExplorer />
     </section>
   );
 }

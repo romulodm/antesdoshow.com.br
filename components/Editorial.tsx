@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import type { ReactNode } from "react";
+import { BASE_PATH } from "@/lib/constants";
 import { dec1, fmt, pct } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
@@ -38,32 +39,6 @@ function Fact({ value, tone, children }: { value?: ReactNode; tone?: "yes" | "al
   );
 }
 
-function CapitalsTable({ capitals }: { capitals: Municipality[] }) {
-  const cell = "border-b border-line px-1.5 py-[5px] text-right first:text-left";
-  return (
-    <div className="thin-scrollbar mt-2 max-h-[380px] overflow-y-auto pr-1">
-      <table className="w-full border-collapse text-[12.5px] tabular-nums">
-        <thead className="sticky top-0 z-[1] bg-panel">
-          <tr className="text-muted">
-            <th className={cn(cell, "font-medium")}>Capital</th>
-            <th className={cn(cell, "font-medium")}>Esgoto</th>
-            <th className={cn(cell, "font-medium")}>Ideb</th>
-          </tr>
-        </thead>
-        <tbody>
-          {capitals.map((m) => (
-            <tr key={m.id}>
-              <td className={cell}>{m.nome}</td>
-              <td className={cn(cell, m.okEsg ? "text-yes" : "text-no")}>{pct(m.esg ?? 0, 0)}</td>
-              <td className={cn(cell, m.okIdeb ? "text-yes" : "text-no")}>{dec1(m.ideb)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 /**
  * The argument, under the bill's own criteria. All numbers are computed from the data at build
  * time (Ceará and Sobral included), so they follow any data update.
@@ -74,7 +49,6 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
   const passingNorth = stats.byRegion.find((r) => r.key === "Norte")?.pass ?? 0;
   const passingNortheast = stats.byRegion.find((r) => r.key === "Nordeste")?.pass ?? 0;
   const capitalsPassing = stats.capitals.filter((m) => m.pass).length;
-  const capitalsBySewage = [...stats.capitals].sort((a, b) => (b.esg ?? 0) - (a.esg ?? 0));
 
   const ceara = municipalities.filter((m) => m.uf === "CE");
   const cearaIdeb7 = ceara.filter((m) => m.okIdeb).length;
@@ -128,15 +102,18 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
         <p className={paragraph}>
           Quem defende o projeto vê nele um jeito de inverter prioridades: dinheiro de festa só depois do básico. Quem
           critica lembra que esgoto e escola dependem de anos de investimento, muitas vezes estadual ou federal, e que
-          proibir o show não põe um real a mais no cano. O manifesto, mais abaixo, parte desse ponto.
+          proibir o show não põe um real a mais no cano. Os caminhos possíveis, no fim desta página, partem desse ponto.
         </p>
         <p className={paragraph}>
-          O PL 5870/2026 foi apresentado em 17 de novembro e ainda não começou a tramitar. Não é lei. Use os controles
-          lá em cima para testar outras metas e ver quantas cidades passariam.
+          O PL 5870/2026 foi apresentado em 17 de novembro e ainda não começou a tramitar. Não é lei. No{" "}
+          <a href={`${BASE_PATH}/`} className="text-ink underline underline-offset-[3px]">
+            mapa de critérios
+          </a>
+          , dá para testar outras metas e ver quantas cidades passariam.
         </p>
       </div>
 
-      <div className="grid content-start gap-3 xl:sticky xl:top-4">
+      <div className="grid content-start gap-3 xl:sticky xl:top-[calc(var(--header-offset,0px)+16px)]">
         <Fact value={fmt(stats.esgNoData)} tone="alert">
           municípios não informam população atendida por rede de esgoto no SINISA 2024, no SINISA 2023 nem no SNIS 2022
         </Fact>
@@ -170,10 +147,6 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           90%.
           {sobral &&
             ` Sobral tem Ideb ${dec1(sobral.ideb)} e coleta o esgoto de ${pct(sobral.esg ?? 0, 0)} da população.`}
-        </Fact>
-        <Fact>
-          Capitais: esgoto e Ideb
-          <CapitalsTable capitals={capitalsBySewage} />
         </Fact>
       </div>
     </article>

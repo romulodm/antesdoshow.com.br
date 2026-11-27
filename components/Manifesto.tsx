@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BASE_PATH } from "@/lib/constants";
 import { fmt } from "@/lib/format";
 import type { Municipality } from "@/lib/municipality";
 import type { Stats } from "@/lib/stats";
@@ -118,7 +119,7 @@ export function Manifesto({
 
   return (
     <section id="manifesto" aria-labelledby="h-manifesto" className="mx-auto mt-14 max-w-[1180px] px-[18px]">
-      <Kicker tone="manifest">Manifesto</Kicker>
+      <Kicker tone="manifest">Uma proposta</Kicker>
       <h2
         id="h-manifesto"
         className="mb-5 font-display text-[clamp(28px,3.6vw,44px)] leading-[1.08] font-semibold tracking-[-0.02em] text-balance"
@@ -158,7 +159,7 @@ export function Manifesto({
           Concorda? Mande para o seu prefeito, vereador e deputado. Cada cidade tem o seu número no mapa.
         </p>
         <div className="flex shrink-0 gap-2">
-          <a className={pillClass("md")} href="#mapa">
+          <a className={pillClass("md")} href={`${BASE_PATH}/`}>
             Ver a minha cidade
           </a>
           <ShareButton />

@@ -45,7 +45,7 @@ export function WorldSection({ countries }: { countries: CountryData[] }) {
         <p className="text-[15px] text-muted">
           O indicador internacional de esgoto não é o mesmo do PL. Ele conta quem tem o esgoto coletado e tratado, ou
           uma fossa adequada, e não só quem está ligado à rede. Por isso o percentual do Brasil aqui não bate com o das
-          cidades no mapa lá em cima.
+          cidades no mapa de critérios.
         </p>
       </div>
 

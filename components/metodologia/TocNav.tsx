@@ -41,7 +41,7 @@ export function TocNav({ sections }: { sections: { id: string; label: string }[]
 
   return (
     <nav aria-label="Nesta página" className="hidden lg:block">
-      <div className="sticky top-6">
+      <div className="sticky top-[calc(var(--header-offset,0px)+24px)] transition-[top] duration-200">
         <div className="mb-2.5 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase">Nesta página</div>
         <ol className="m-0 grid list-none gap-0.5 border-l border-line p-0 text-[13px]">
           {sections.map((s) => {
