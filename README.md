@@ -130,3 +130,10 @@ Os valores são arredondados a uma casa decimal antes de testar os critérios, p
 - Malha municipal: [IBGE, API de malhas](https://servicodados.ibge.gov.br/api/docs/malhas?versao=4)
 - Bandeiras: [pierrelapalu/icones-bandeiras-br-uf](https://github.com/pierrelapalu/icones-bandeiras-br-uf), estilo circular, CC0 1.0
 - Incentivos: [Lei CE 14.023/2007](https://www.ipece.ce.gov.br/wp-content/uploads/sites/45/2016/06/LeiN14023_17_12_2007.pdf) · [EC 108/2020](https://www.planalto.gov.br/ccivil_03/constituicao/Emendas/Emc/emc108.htm) · [VAAR 2026](https://diariodonordeste.verdesmares.com.br/ceara/cidades-do-ce-tem-3-maior-repasse-do-brasil-por-reduzirem-desigualdades-nas-escolas-1.3765149) · [Portaria GM/MS 3.493/2024](https://www.conass.org.br/?p=42592) · [Marco do Saneamento: contratos irregulares](https://agenciainfra.com/blog/?p=26405) · [TCE-PE: alerta de 3% da RCL](https://tcepe.tc.br/internet/docs/colunas/8199/colunatcediario170526.pdf) · [TCE-PR: shows](https://diariodopara.com.br/noticias/brasil/prefeituras-gastam-quase-r-12-bilhao-em-shows-veja-os-artistas-que-mais-receberam/) · [TCE-PB: festas](https://auniao.pb.gov.br/noticias/caderno_politicas/municipios-gastam-r-700-milhoes)
+
+## Licença
+
+- **Código:** [MIT](LICENSE).
+- **Dados gerados por este projeto** (`data/`, `public/data/`, `public/arquivos/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt_BR). Pode usar, inclusive comercialmente, citando este projeto e as fontes originais acima.
+- **Dados de origem:** continuam sob os termos de quem os publica (IBGE, Ministério das Cidades, Ministério da Saúde, INEP, PNCP, OMS, Banco Mundial). As bandeiras dos estados são CC0 1.0 e as dos países ([circle-flags](https://github.com/HatScripts/circle-flags)) são MIT.
+- **Dados pessoais:** o PNCP publica o CPF de quem é contratado como pessoa física. Este projeto não guarda nem republica CPF, RG ou telefone: a coluna de CPF/CNPJ do fornecedor foi retirada, e números desse tipo no nome do fornecedor ou na descrição do contrato aparecem como `[omitido]`.

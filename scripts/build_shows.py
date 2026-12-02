@@ -76,7 +76,7 @@ TOP_N = 100  # contracts in the "most expensive" list
 SHRINK_LIMIT = 0.8  # refuse to overwrite a year that comes back with less than 80% of its contracts
 
 COLUMNS = [
-    "ano", "uf", "cod_ibge", "municipio", "orgao", "orgao_cnpj", "valor", "fornecedor", "fornecedor_cnpj",
+    "ano", "uf", "cod_ibge", "municipio", "orgao", "orgao_cnpj", "valor", "fornecedor",
     "objeto", "data_assinatura", "data_publicacao", "numero_controle_pncp", "link", "suspeito",
 ]
 
@@ -193,6 +193,33 @@ def clean_text(s: str | None) -> str:
     return re.sub(r"\s+", " ", fix_mojibake((s or "").replace("&amp;", "&"))).strip()
 
 
+# Personal document numbers that city halls sometimes write into the contract description: a CPF or RG
+# after its label ("CPF nº 123.456.789-00", "RG: 1.234.567"), or a bare formatted CPF. CNPJs stay: they
+# identify companies and are public.
+_ID_AFTER_LABEL = re.compile(
+    r"(?i)\b(C\.?P\.?F\.?|R\.?G\.?)(\s*/\s*(?:CNPJ|MF))?((?:\s*(?:sob|sob o|o|do|de|nº|n°|n\.?º|n\.?°|no\.?|n\.?|número|numero|:|-|\.))*)\s*[\d*][\d*.\-/ ]*[\d*\-]"
+)
+_BARE_CPF = re.compile(r"\b(?:\d{3}\.\d{3}\.\d{3}-\d{2}|\d{9}-\d{2})\b")
+# 11 digits in a row: a CPF written without punctuation (or a mobile number, personal too).
+_ELEVEN_DIGITS = re.compile(r"(?<![\d/.\-])\d{11}(?![\d/.\-])")
+
+
+def redact_ids(text: str) -> str:
+    """Hides CPF and RG numbers in free text (LGPD: they are personal data the site doesn't need)."""
+    text = _ID_AFTER_LABEL.sub(lambda m: f"{m.group(1)}{m.group(2) or ''} [omitido]", text)
+    text = _BARE_CPF.sub("[CPF omitido]", text)
+    return _ELEVEN_DIGITS.sub("[omitido]", text)
+
+
+# A sole trader (MEI) is registered as "NAME 12345678900": the name followed by the owner's CPF.
+_CPF_IN_NAME = re.compile(r"\s*\b(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{9}-\d{2})\b")
+
+
+def redact_supplier(name: str) -> str:
+    """The supplier's name without the CPF that sole traders carry in it."""
+    return redact_ids(_CPF_IN_NAME.sub("", name)).strip(" -–,")
+
+
 def to_row(item: dict) -> dict | None:
     """A search item -> CSV row, or None when it is not a municipal artist contract."""
     amparos = item.get("amparo_legal_nome") or []
@@ -211,9 +238,8 @@ def to_row(item: dict) -> dict | None:
         "orgao": clean_text(item.get("orgao_nome")),
         "orgao_cnpj": item.get("orgao_cnpj") or "",
         "valor": round(float(valor), 2),
-        "fornecedor": clean_text(item.get("fornecedor_nome")),
-        "fornecedor_cnpj": item.get("fornecedor_ni") or "",
-        "objeto": clean_text(item.get("description"))[:600],
+        "fornecedor": redact_supplier(clean_text(item.get("fornecedor_nome"))),
+        "objeto": redact_ids(clean_text(item.get("description")))[:600],
         "data_assinatura": (item.get("data_assinatura") or "")[:10],
         "data_publicacao": (item.get("data_publicacao_pncp") or "")[:10],
         "numero_controle_pncp": item["numero_controle_pncp"],
@@ -303,8 +329,12 @@ def read_existing() -> list[dict]:
         for r in csv.DictReader(f):
             r["ano"], r["cod_ibge"], r["suspeito"] = int(r["ano"]), int(r["cod_ibge"]), int(r["suspeito"])
             r["valor"] = float(r["valor"])
+            # Older files had the supplier's CPF/CNPJ; it is no longer published (CPF is personal data).
+            r.pop("fornecedor_cnpj", None)
             for k in ("municipio", "orgao", "fornecedor", "objeto"):
                 r[k] = fix_mojibake(r[k] or "")
+            r["objeto"] = redact_ids(r["objeto"])
+            r["fornecedor"] = redact_supplier(r["fornecedor"])
             out.append(r)
         return out
 
@@ -313,7 +343,7 @@ def write_csv(rows: list[dict]) -> None:
     CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
     rows = sorted(rows, key=lambda r: (r["ano"], r["uf"], r["cod_ibge"], r["numero_controle_pncp"]))
     with open(CSV_PATH, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLUMNS)
+        w = csv.DictWriter(f, fieldnames=COLUMNS, extrasaction="ignore")
         w.writeheader()
         for r in rows:
             w.writerow({**r, "valor": f"{r['valor']:.2f}"})
@@ -423,7 +453,7 @@ def write_manifest(rows: list[dict], years: list[int], updated: str, warnings: l
                 {"coluna": "uf, cod_ibge, municipio", "descricao": "município contratante (código IBGE de 7 dígitos)"},
                 {"coluna": "orgao, orgao_cnpj", "descricao": "órgão que contratou (prefeitura, fundação, câmara)"},
                 {"coluna": "valor", "descricao": "valor global do contrato, em reais"},
-                {"coluna": "fornecedor, fornecedor_cnpj", "descricao": "empresa ou pessoa contratada"},
+                {"coluna": "fornecedor", "descricao": "empresa ou pessoa contratada, pelo nome publicado no PNCP"},
                 {"coluna": "objeto", "descricao": "descrição do contrato (costuma trazer o nome do artista e o evento)"},
                 {"coluna": "data_assinatura, data_publicacao", "descricao": "datas de assinatura e de publicação no PNCP"},
                 {"coluna": "numero_controle_pncp, link", "descricao": "identificador e endereço do contrato no PNCP"},

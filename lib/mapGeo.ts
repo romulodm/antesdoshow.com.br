@@ -1,7 +1,6 @@
 /**
- * Canvas map geometry:
- * an equirectangular projection in degree units (x = lon, y = -lat), one Path2D per
- * municipality and per state, bounding boxes for fast hit-testing.
+ * Canvas map geometry: an equirectangular projection in degree units (x = lon, y = -lat),
+ * one Path2D per municipality and per state, bounding boxes for fast hit-testing.
  *
  * Browser-only (Path2D).
  */
