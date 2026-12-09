@@ -1,4 +1,5 @@
 import { BASE_PATH } from "@/lib/constants";
+import { GitHubStars } from "./GitHubStars";
 import { Brand } from "./Header";
 import { PLStatusColumn } from "./PLStatusColumn";
 
@@ -45,6 +46,7 @@ export function Footer() {
             Os cinco critérios do PL 5870/2026 aplicados aos 5.571 municípios brasileiros, com os dados públicos mais
             recentes de saneamento, saúde, educação e moradia.
           </p>
+          <GitHubStars className="mt-4" />
         </div>
 
         <nav aria-label="Seções do site">

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
 import { BASE_PATH } from "@/lib/constants";
 import { AutoHideHeader } from "./AutoHideHeader";
+import { GitHubStars } from "./GitHubStars";
 import { PageTabs } from "./PageTabs";
 import { TourButton } from "./tour/Tour";
 import { pillClass } from "./ui";
@@ -72,6 +73,8 @@ export function Header({ page }: { page: SitePage }) {
             {p.label}
           </a>
         ))}
+        {/* Last, at the far right. Hidden on phones, where the row has no room; the footer has it there. */}
+        <GitHubStars className="hidden sm:inline-flex" />
       </nav>
     </AutoHideHeader>
   );
