@@ -11,11 +11,17 @@ const SOBRAL = 2312908;
 
 const paragraph = "mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-body [&_strong]:text-ink";
 
-function Punch({ children }: { children: ReactNode }) {
+/** One side of the debate: a short list of the arguments, each in a sentence or two. */
+function Side({ title, items }: { title: string; items: ReactNode[] }) {
   return (
-    <p className="my-[26px] border-l-[3px] border-alert pl-[18px] font-display text-[clamp(22px,2.6vw,30px)] leading-[1.25] text-ink">
-      {children}
-    </p>
+    <div className="rounded-xl border border-line bg-panel px-4 py-4">
+      <h4 className="mb-2.5 text-[13px] font-semibold tracking-[0.06em] text-muted uppercase">{title}</h4>
+      <ul className="grid list-disc gap-2.5 pl-4 text-[15px] leading-[1.55] text-body marker:text-muted">
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -40,8 +46,9 @@ function Fact({ value, tone, children }: { value?: ReactNode; tone?: "yes" | "al
 }
 
 /**
- * The argument, under the bill's own criteria. All numbers are computed from the data at build
- * time (Ceará and Sobral included), so they follow any data update.
+ * What the data shows under the bill's criteria, and the arguments for and against it, side by side.
+ * The site takes no position. All numbers are computed from the data at build time (Ceará and Sobral
+ * included), so they follow any data update.
  */
 export function Editorial({ stats, municipalities }: { stats: Stats; municipalities: Municipality[] }) {
   const popShare = (stats.popPass / stats.popTotal) * 100;
@@ -61,34 +68,29 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
       className="mx-auto mt-11 grid max-w-[1180px] grid-cols-1 items-start gap-10 px-[18px] xl:grid-cols-[minmax(0,1fr)_380px]"
     >
       <div>
-        <Kicker tone="alert">O buraco é embaixo</Kicker>
+        <Kicker tone="alert">O que os dados mostram</Kicker>
         <h2 className="mb-[18px] font-display text-[clamp(28px,3.6vw,44px)] leading-[1.08] font-semibold tracking-[-0.02em] text-balance">
-          O problema do Brasil não é o show. É o esgoto.
+          O esgoto é a meta que mais exclui cidades
         </h2>
         <p className={paragraph}>
-          O PL 5870/2026 quer proibir prefeitura de pagar show com dinheiro público enquanto faltar o básico. Rodando os
-          cinco critérios contra os dados oficiais, sobram <strong>{fmt(stats.pass)} cidades</strong>, onde moram{" "}
-          {pct(popShare)} dos brasileiros.
+          O PL 5870/2026 só permite que a prefeitura pague show com dinheiro público se a cidade cumprir cinco metas de
+          saneamento, saúde, educação e moradia. Aplicando as cinco aos dados oficiais, cumprem todas{" "}
+          <strong>{fmt(stats.pass)} cidades</strong>, onde moram {pct(popShare)} dos brasileiros.
           {passingNorth === 0 && " Nenhuma no Norte."}
           {passingNortheast === 0 && " Nenhuma no Nordeste."}
           {capitalsPassing === 0 && " Nenhuma capital."} {passingInSP} das {stats.pass} ficam no interior de São Paulo.
         </p>
         <p className={paragraph}>
-          O que mais derruba é o esgoto: <strong>{fmt(stats.failEsg)} municípios</strong> não coletam o esgoto de 90% da
-          população. Em {fmt(stats.esgBelow50)} deles, menos da metade tem coleta. E {fmt(stats.esgNoData)} não informam
-          nenhuma população atendida por rede de esgoto nas três últimas edições do sistema nacional de saneamento.
-          Outras <strong>{fmt(stats.onlySewage)} cidades</strong> cumprem todo o resto e só caem no esgoto.
+          A meta que mais exclui é a do esgoto: <strong>{fmt(stats.failEsg)} municípios</strong> não coletam o esgoto de
+          90% da população. Em {fmt(stats.esgBelow50)} deles, menos da metade tem coleta. E {fmt(stats.esgNoData)} não
+          informam nenhuma população atendida por rede de esgoto nas três últimas edições do sistema nacional de
+          saneamento. Outras <strong>{fmt(stats.onlySewage)} cidades</strong> cumprem todas as outras metas e ficam de
+          fora só pelo esgoto.
         </p>
         <p className={paragraph}>
-          Sem coleta, o esgoto vai para fossa, vala ou direto para o rio. É dali que muita cidade capta a água que vai
-          para a torneira.
+          Sem coleta, o esgoto vai para fossa, vala ou direto para rios, que em muitas cidades também são a fonte da
+          água tratada.
         </p>
-        <Punch>Difícil falar em civilidade quando a água da torneira sai do mesmo rio que recebe o esgoto.</Punch>
-        <p className={paragraph}>
-          Enquanto isso, o debate político gasta mais energia com o que rende engajamento do que com obra de saneamento,
-          que leva anos e não aparece na foto. O básico quase nunca entra na pauta.
-        </p>
-        <Punch>Água tratada não é de direita nem de esquerda. Devia vir antes de qualquer outra briga.</Punch>
 
         <h3 className="mt-[34px] mb-3 font-display text-[22px] leading-[1.2] font-semibold tracking-[-0.01em]">
           A discussão
@@ -100,10 +102,45 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           fora.
         </p>
         <p className={paragraph}>
-          Quem defende o projeto vê nele um jeito de inverter prioridades: dinheiro de festa só depois do básico. Quem
-          critica lembra que esgoto e escola dependem de anos de investimento, muitas vezes estadual ou federal, e que
-          proibir o show não põe um real a mais no cano. Os caminhos possíveis, no fim desta página, partem desse ponto.
+          Os argumentos mais comuns dos dois lados, sem ordem de importância. Este site não toma posição: os números
+          desta página servem a quem defende e a quem critica o projeto.
         </p>
+        <div className="mb-5 grid max-w-[62ch] gap-3">
+          <Side
+            title="A favor"
+            items={[
+              <>Inverte prioridades: dinheiro de festa só depois de garantir o básico.</>,
+              <>
+                O gasto não é pequeno: as prefeituras publicaram bilhões de reais em contratos de shows desde 2024,
+                inclusive cidades que não coletam o esgoto de metade da população.
+              </>,
+              <>Exige divulgar o cachê e a origem do dinheiro antes do show, o que facilita a fiscalização.</>,
+              <>
+                O controle já preocupa os tribunais de contas: o de Pernambuco, por exemplo, alerta quando a contratação
+                de artistas passa de 3% da receita da cidade.
+              </>,
+            ]}
+          />
+          <Side
+            title="Contra"
+            items={[
+              <>
+                Esgoto e escola dependem de anos de investimento, muitas vezes estadual, federal ou de concessionária. O
+                prefeito de hoje não controla o indicador, e proibir o show não financia a obra.
+              </>,
+              <>
+                Na prática, a regra proíbe quase todo o país: ficam de fora{" "}
+                {pct(100 - (stats.pass / stats.total) * 100)} das cidades
+                {capitalsPassing === 0 ? ", incluindo todas as capitais" : ""}.
+              </>,
+              <>Festas como o São João movimentam turismo e comércio, e muitas cidades pequenas dependem delas.</>,
+              <>
+                A exigência de que o artista não tenha tido posicionamento político nos últimos cinco anos é difícil de
+                verificar e pode esbarrar na liberdade de expressão.
+              </>,
+            ]}
+          />
+        </div>
         <p className={paragraph}>
           O PL 5870/2026 foi apresentado em 17 de novembro e ainda não começou a tramitar. Não é lei. No{" "}
           <a href={`${BASE_PATH}/`} className="text-ink underline underline-offset-[3px]">
@@ -133,7 +170,7 @@ export function Editorial({ stats, municipalities }: { stats: Stats; municipalit
           ritmo dos últimos anos
         </Fact>
         <Fact value={pct(popShare)} tone="yes">
-          dos brasileiros moram numa cidade que passaria no filtro
+          dos brasileiros moram numa cidade que cumpre as cinco metas
         </Fact>
         <Fact
           value={

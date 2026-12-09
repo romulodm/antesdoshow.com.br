@@ -14,7 +14,7 @@ import { SITE_NAME } from "@/lib/site";
 import { rankOf } from "@/lib/world";
 
 const TITLE = "O que os dados dizem sobre o PL 5870/2026";
-const description = `Esgoto, capitais, gasto com shows por tamanho de cidade e o Brasil no mundo: os números por trás do PL 5870/2026, que deixaria só ${fmt(plStats.pass)} de ${fmt(plStats.total)} cidades pagar show. E os caminhos que o Brasil já testou.`;
+const description = `Esgoto, capitais, gasto com shows por tamanho de cidade e o Brasil no mundo: os números por trás do PL 5870/2026, que deixaria só ${fmt(plStats.pass)} de ${fmt(plStats.total)} cidades pagar show. Os argumentos dos dois lados e outras propostas em debate.`;
 
 export const metadata: Metadata = {
   title: `Discussão · ${SITE_NAME}`,
@@ -48,13 +48,13 @@ export default function DiscussionPage() {
             {TITLE}
           </h1>
           <p className="max-w-[68ch] text-[18px] leading-[1.6] text-body">
-            O problema que o projeto aponta, os números das duas páginas do site, o mapa de critérios e o de gastos com
-            shows, lado a lado, e os caminhos que já foram testados no Brasil. Todos os dados podem ser baixados e
-            conferidos.
+            O que o projeto exige, os argumentos a favor e contra, os números das duas visões do site (as metas e o
+            gasto com shows) lado a lado e outras propostas que aparecem no debate. O site não toma posição, e todos os
+            dados podem ser baixados e conferidos.
           </p>
         </header>
 
-        <Part n={1} title="O problema" />
+        <Part n={1} title="O projeto e a discussão" />
         <Editorial stats={plStats} municipalities={plMunicipalities} />
 
         <Part n={2} title="Os dados" />
@@ -62,7 +62,7 @@ export default function DiscussionPage() {
         {crossed && <CapitalsTable rows={crossed.capitals} period={crossed.period} />}
         <WorldSection countries={worldCountries} />
 
-        <Part n={3} title="Caminhos possíveis" />
+        <Part n={3} title="Caminhos em debate" />
         <Manifesto
           stats={plStats}
           municipalities={plMunicipalities}

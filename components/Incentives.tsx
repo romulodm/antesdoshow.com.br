@@ -35,7 +35,7 @@ function ToolCard({ tool: t }: { tool: Tool }) {
 const SOBRAL = 2312908;
 
 /**
- * Evidence for the manifesto: mechanisms that already reward good municipal management in
+ * Mechanisms that already reward good municipal management in
  * Brazil (education, health, sanitation, audit courts), with a headline figure and a source.
  */
 export function Incentives({ stats, municipalities }: { stats: Stats; municipalities: Municipality[] }) {
@@ -117,8 +117,8 @@ export function Incentives({ stats, municipalities }: { stats: Stats; municipali
       body: (
         <>
           Fixou metas de 99% de água e 90% de coleta e tratamento de esgoto até 2033, e obrigou as empresas a provar que
-          têm dinheiro para cumpri-las. Os municípios com contrato irregular caíram de 1.106 para 363. O que falta é um
-          incentivo forte à prefeitura: Minas conta estação de tratamento no ICMS Ecológico, mas o critério ambiental
+          têm dinheiro para cumpri-las. Os municípios com contrato irregular caíram de 1.106 para 363. Do lado da
+          prefeitura, o incentivo é menor: Minas conta estação de tratamento no ICMS Ecológico, mas o critério ambiental
           inteiro vale 1,1 dos 25 pontos do ICMS municipal, contra no mínimo 10 da educação.
         </>
       ),

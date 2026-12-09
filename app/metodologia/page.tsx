@@ -585,8 +585,8 @@ export default function MethodologyPage() {
                 fosse outra?&quot; mostra o tamanho dessa incerteza.
               </li>
               <li>
-                O editorial e o manifesto são a opinião deste site, apoiada nos dados e nas fontes citadas. Esta página
-                é só sobre os números.
+                A página Discussão reúne os argumentos a favor e contra o projeto e outras propostas em debate, sem
+                tomar posição. Esta página é só sobre os números.
               </li>
             </ul>
           </Section>
